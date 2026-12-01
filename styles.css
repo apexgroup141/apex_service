@@ -4271,3 +4271,13 @@ h3 {
 .thank-you-estimate .estimate-financing { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .thank-you-estimate .estimate-financing .button { margin-top: 4px; }
 .home-hero-trust a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.limited-offer { margin: 18px 0 6px; max-width: 640px; padding: 14px 16px; border-left: 4px solid #d9480f; border-radius: 8px; background: #fff4e6; color: var(--ink); text-align: left; }
+.limited-offer p { margin: 0; line-height: 1.45; }
+.limited-offer-deal strong { color: #b33a00; }
+.limited-offer small { display: block; margin-top: 4px; font-size: 0.8rem; opacity: 0.8; }
+.limited-offer-deal + .limited-offer-quote { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.limited-offer-quote a { font-weight: 800; color: inherit; }
+.limited-offer-compact { margin: 12px 0; padding: 10px 12px; font-size: 0.95rem; }
+.page-hero .limited-offer p, .page-hero .limited-offer small, .page-hero .limited-offer a { color: var(--ink); }
+.page-hero .limited-offer-deal strong { color: #b33a00; }
+@media (max-width: 640px) { .limited-offer { padding: 12px 14px; font-size: 0.95rem; } }

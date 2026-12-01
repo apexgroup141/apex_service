@@ -152,6 +152,22 @@ const estimateServiceAliases = {
   Maintenance: "Repair and maintenance"
 };
 const normalizedSelectedService = estimateServiceAliases[selectedService] || selectedService;
+
+// Time-limited offers carry data-offer-ends (the first day they are gone, Pacific time).
+// The page hides them on its own once that day comes, so an old date never stays up.
+document.querySelectorAll("[data-offer-ends]").forEach((offer) => {
+  const ends = Date.parse(`${offer.dataset.offerEnds}T00:00:00-08:00`);
+  if (Number.isFinite(ends) && Date.now() >= ends) offer.remove();
+});
+
+// "Send us your quote" links open the estimate form with a note the owner sees in Telegram.
+const offerNotes = {
+  "second-opinion": "Second opinion: I already have a quote from another company. Please contact me so I can send it to you."
+};
+const offerNoteField = document.querySelector('textarea[name="notes"]');
+if (offerNoteField && offerNotes[params.get("offer")] && !offerNoteField.value) {
+  offerNoteField.value = offerNotes[params.get("offer")];
+}
 const googleAdsLeadDestination = "AW-18358155203/eht5CKv_lvgcEMPv7LFE";
 // Same rule as the tag snippet in scripts/build.mjs: previews and local servers send no conversions.
 const isLiveSite = /(^|\.)apexgroupwa\.com$/i.test(window.location.hostname);
