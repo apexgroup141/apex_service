@@ -326,7 +326,7 @@ if (root?.dataset.systemType === "heat_pump") {
     setFieldError(phoneField, phoneError, phoneMessage);
     setFieldError(emailField, emailError, emailMessage);
     if (!leadForm.reportValidity()) {
-      formStatus.textContent = "Please complete the required fields with valid contact information and ZIP code.";
+      formStatus.textContent = "Please check your phone number, email or ZIP code.";
       formStatus.className = "form-status is-error";
       return;
     }

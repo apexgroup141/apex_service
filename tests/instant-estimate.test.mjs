@@ -280,3 +280,26 @@ test("shows how soon the customer plans the project at the top of the Telegram m
   assert.equal(response.status, 200);
   assert.match(messages[0].text, /Lead<\/b>\n<b>Timeline:<\/b> Just researching prices/);
 });
+
+test("an instant estimate without a ZIP says so in Telegram instead of printing WA", () => {
+  const message = formatInstantEstimateMessage({
+    name: "Not given",
+    email: "",
+    phone: "+12535550123",
+    area: "WA",
+    preferredContactMethods: ["phone"],
+    estimate: { projectType: "new_install", existingSystem: "baseboard_wall", spaceSize: "1000_1500", zones: "1", priorities: ["energy_efficiency"], selectedTier: "good" }
+  }, new Request("https://apexgroupwa.com/api/lead", { headers: { referer: "https://apexgroupwa.com/instant-estimate/mini-split" } }));
+  assert.match(message, /ZIP Code:<\/b> not given/);
+});
+
+test("both calculators accept a phone alone: ZIP optional, call button next to the form", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const page of ["mini-split", "heat-pump"]) {
+    const html = readFileSync(new URL(`../instant-estimate/${page}.html`, import.meta.url), "utf8");
+    const zip = html.match(/<input name="zip"[^>]*>/)[0];
+    assert.doesNotMatch(zip, /\brequired\b/, page);
+    assert.match(html, /ZIP Code <span class="instant-optional">\(optional\)<\/span>/, page);
+    assert.match(html, /<a class="button instant-call-button" href="tel:\+12532821126" data-instant-call>/, page);
+  }
+});

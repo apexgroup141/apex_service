@@ -71,7 +71,7 @@ test("both instant estimates show the price range only after a phone number or e
     assert.ok(contact < page.indexOf("instant-disclaimer", results), `${file}: the form comes right after the questions`);
     assert.match(page, /Range Is Ready/);
     assert.match(page, /Show My Price Range/);
-    assert.match(page, /Rather talk to a person\? <a href="tel:\+12532821126" data-instant-call>/, file);
+    assert.match(page, /<a class="button instant-call-button" href="tel:\+12532821126" data-instant-call>Rather talk\? Call \(253\) 282-1126<\/a>/, file);
     assert.match(page, /<!-- GOOGLE_RATING_BADGE -->/, file);
     assert.match(page, /data-step="2" data-name="timeline"[\s\S]*?value="asap"[\s\S]*?value="1_3_months"[\s\S]*?value="researching"/, `${file}: timeline question comes second`);
     assert.doesNotMatch(page, /rebate/i, file);

@@ -41,14 +41,14 @@
             <div class="instant-contact-grid">
               <label>Phone Number <span class="phone-input"><span class="phone-prefix">+1</span><input name="phone" type="tel" autocomplete="tel-national" inputmode="tel" data-instant-phone /></span><span class="instant-field-error" data-phone-error aria-live="polite"></span></label>
               <label>Email Address <input name="email" type="email" autocomplete="email" inputmode="email" data-instant-email /><span class="instant-field-error" data-email-error aria-live="polite"></span></label>
-              <label><span>ZIP Code <span aria-hidden="true">*</span></span><input name="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" maxlength="10" required /></label>
+              <label><span>ZIP Code <span class="instant-optional">(optional)</span></span><input name="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" maxlength="10" /></label>
               <label><span>Name <span class="instant-optional">(optional)</span></span><input name="first_name" autocomplete="given-name" /></label>
             </div>
             <label class="form-honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off" /></label>
             <p class="instant-field-error" data-contact-method-error aria-live="polite"></p>
             <p class="form-status" data-instant-status aria-live="polite"></p>
             <button class="button primary" type="submit">Show My Price Range</button>
-            <p class="instant-call-option">Rather talk to a person? <a href="tel:+12532821126" data-instant-call>Call (253) 282-1126</a></p>
+            <a class="button instant-call-button" href="tel:+12532821126" data-instant-call>Rather talk? Call (253) 282-1126</a>
             <p class="instant-privacy-note">🔒 We don’t sell your contact information. We typically respond within 10 minutes during business hours.</p>
             <div class="instant-contact-trust" aria-label="Service credentials"><p><span aria-hidden="true">✓</span>Free &amp; No Obligation</p><p><span aria-hidden="true">✓</span>Bonded &amp; Insured</p><p><span aria-hidden="true">✓</span>Washington Contractor License · APEXSSG746LJ</p></div>
           </form>

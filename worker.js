@@ -170,7 +170,7 @@ export const formatInstantEstimateMessage = (lead, request) => {
     "",
     `<b>First Name:</b> ${escapeHtml(lead.name)}`,
     ...contactLines,
-    `<b>ZIP Code:</b> ${escapeHtml(lead.area.replace(/^WA\s+/i, ""))}`,
+    `<b>ZIP Code:</b> ${escapeHtml(lead.area.replace(/^WA\s*/i, "") || "not given")}`,
     "",
     `<b>Page:</b> ${escapeHtml(request.headers.get("referer") || "Direct visit")}`,
     ...sourceLine(lead),
@@ -286,6 +286,21 @@ const formatLeadMessage = (lead, request) => {
     ...sourceLine(lead),
     `<b>Submitted:</b> ${escapeHtml(submittedAt)}`
   ].join("\n");
+};
+
+// The owner's Google Business Profile "ask for reviews" link.
+const GOOGLE_REVIEW_URL = "https://g.page/r/CVyYkwHS-HsjEAE/review";
+
+// Counts /review visits in the events table (type "review_link"); src tells SMS from card ("sms", "card").
+const logReviewLinkVisit = async (env, request, source) => {
+  if (!env.DB || !(await tableExists(env, "events"))) return;
+  const meta = getRequestMeta(request);
+  const src = String(source || "direct").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20) || "direct";
+  await env.DB.prepare(
+    `INSERT INTO events (type, payload, page, user_agent, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind("review_link", JSON.stringify({ src }), meta.page, meta.userAgent, meta.ip, meta.createdAt)
+    .run();
 };
 
 const getRequestMeta = (request) => {
@@ -1082,7 +1097,7 @@ const handleAdminNotificationRetry = async (request, env) => {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     const legacyAreaSlugs = new Set([
@@ -1128,6 +1143,15 @@ export default {
       url.hostname = "apexgroupwa.com";
       url.port = "";
       return Response.redirect(url.toString(), 301);
+    }
+
+    // Short link for review requests (SMS, printed cards). Opens the Google review form and counts the visit.
+    if (url.pathname === "/review" || url.pathname === "/review/") {
+      const logging = logReviewLinkVisit(env, request, url.searchParams.get("src")).catch((error) => {
+        console.error("Review link visit was not logged", error);
+      });
+      if (ctx?.waitUntil) ctx.waitUntil(logging);
+      return new Response(null, { status: 302, headers: { Location: GOOGLE_REVIEW_URL, "Cache-Control": "no-store" } });
     }
 
     // Printed yard-sign QR codes point here; only this destination may change later, never /go itself.
