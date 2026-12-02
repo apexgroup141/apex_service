@@ -26,3 +26,18 @@ test("the second-opinion link prefills a note for the owner", () => {
   assert.match(script, /"second-opinion": "Second opinion:/);
   assert.match(script, /data-offer-ends/);
 });
+
+test("the furnace page offers a free thermostat until January 31, 2027 and asks if the furnace still works", () => {
+  const page = readFileSync(new URL("../services/furnaces.html", import.meta.url), "utf8");
+  const hero = page.match(/<section class="[^"]*hero[^"]*"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.match(hero, /<div class="limited-offer" data-offer-ends="2027-02-01">/);
+  assert.match(hero, /free ecobee smart thermostat<\/strong> with a new furnace installation when you sign your Apex estimate by January 31, 2027/);
+  assert.match(hero, /Is your furnace still working\?/);
+  assert.ok(hero.includes('href="tel:+12532821126">No heat right now'));
+  assert.ok(hero.includes("furnace=works"));
+  assert.equal((hero.match(/furnace-hero-quiz-options[\s\S]*?<\/div>/)?.[0].match(/<a /g) || []).length, 2);
+  assert.doesNotMatch(hero, /furnace-hero-pricing-link/);
+  assert.doesNotMatch(hero.replace(/<[^>]+>/g, " "), /rebate|tax credit|PSE/i);
+  const script = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  assert.match(script, /furnaceNotes\[params\.get\("furnace"\)\]/);
+});

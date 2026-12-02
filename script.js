@@ -148,6 +148,13 @@ const selectedArea = params.get("area");
 const selectedService = params.get("service");
 const estimateServiceAliases = {
   "Furnace repair or replacement": "Furnace service",
+  "Furnace replacement": "Furnace service",
+  "Furnace installation": "Furnace service",
+  "AC installation": "AC service",
+  "AC replacement": "AC service",
+  "Air conditioning": "AC service",
+  "Mini split installation": "Mini-split installation",
+  "Mini-Split Installation": "Mini-split installation",
   "AC repair or installation": "AC service",
   Maintenance: "Repair and maintenance"
 };
@@ -164,9 +171,13 @@ document.querySelectorAll("[data-offer-ends]").forEach((offer) => {
 const offerNotes = {
   "second-opinion": "Second opinion: I already have a quote from another company. Please contact me so I can send it to you."
 };
+const furnaceNotes = {
+  works: "Furnace: it still works. I'd like a price for a replacement."
+};
 const offerNoteField = document.querySelector('textarea[name="notes"]');
-if (offerNoteField && offerNotes[params.get("offer")] && !offerNoteField.value) {
-  offerNoteField.value = offerNotes[params.get("offer")];
+const pageNote = offerNotes[params.get("offer")] || furnaceNotes[params.get("furnace")];
+if (offerNoteField && pageNote && !offerNoteField.value) {
+  offerNoteField.value = pageNote;
 }
 const googleAdsLeadDestination = "AW-18358155203/eht5CKv_lvgcEMPv7LFE";
 // Same rule as the tag snippet in scripts/build.mjs: previews and local servers send no conversions.

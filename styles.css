@@ -4308,3 +4308,36 @@ h3 {
   .mini-split-conversion-hero .mini-split-hero-quiz + .page-actions { margin-top: 12px; }
   .mini-split-conversion-hero .mini-split-hero-quiz + .page-actions .button.primary { display: none; }
 }
+
+/* Furnace hero: price/speed line, "Is your furnace still working?" question, winter thermostat offer (draft 01.12.2026) */
+.furnace-conversion-hero .eyebrow.furnace-hero-price { color: #ffc078; letter-spacing: .02em; }
+.furnace-hero-quiz { max-width: 650px; margin-top: 22px; }
+.furnace-conversion-hero .furnace-hero-quiz p { margin: 0 0 10px; color: #fff; font-size: 19px; font-weight: 850; line-height: 1.3; }
+.furnace-hero-quiz-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.furnace-hero-quiz-options a { display: flex; min-height: 58px; align-items: center; justify-content: center; padding: 8px 12px; border: 1px solid rgba(255,255,255,.55); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; font-size: 16px; font-weight: 800; line-height: 1.25; text-align: center; text-decoration: none; }
+.furnace-hero-quiz-options a:hover, .furnace-hero-quiz-options a:focus-visible { background: rgba(255,255,255,.18); color: #fff; }
+.furnace-hero-quiz-options a.is-urgent { border-color: #bc1524; background: #bc1524; box-shadow: 0 10px 24px rgba(188,21,36,.24); }
+.furnace-hero-quiz-options a.is-urgent:hover, .furnace-hero-quiz-options a.is-urgent:focus-visible { background: #a9111f; }
+.furnace-conversion-hero .furnace-hero-quiz + .page-actions { margin-top: 14px; }
+.furnace-conversion-hero .furnace-hero-quiz + .page-actions .button.primary { border: 1px solid rgba(255,255,255,.6); background: transparent; box-shadow: none; color: #fff; }
+.furnace-conversion-hero .limited-offer .limited-offer-quote { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,.1); }
+@media (max-width: 640px) {
+  .furnace-conversion-hero .eyebrow.furnace-hero-price { font-size: 13px; }
+  .furnace-conversion-hero h1 { font-size: clamp(30px, 8.6vw, 38px); }
+  .furnace-conversion-hero > p[data-lpv="sub"] { display: none; }
+  .furnace-hero-quiz { margin-top: 16px; }
+  .furnace-conversion-hero .furnace-hero-quiz p { font-size: 17px; }
+  .furnace-hero-quiz-options { grid-template-columns: 1fr; gap: 8px; }
+  .furnace-hero-quiz-options a { min-height: 50px; font-size: 16px; }
+  .furnace-conversion-hero .furnace-hero-quiz + .page-actions .button.primary { display: none; }
+  .furnace-conversion-hero .furnace-hero-quiz + .page-actions { margin-top: 8px; }
+  .furnace-conversion-hero .limited-offer { margin-top: 14px; padding: 10px 12px; font-size: 0.9rem; }
+}
+
+.furnace-conversion-hero .limited-offer p { max-width: none; font-size: 16px; line-height: 1.45; }
+@media (max-width: 640px) {
+  .furnace-conversion-hero .limited-offer p { font-size: 15px; }
+  .furnace-conversion-hero .furnace-hero-quiz + .page-actions { display: none; }
+}
+@media (min-width: 641px) { .furnace-hero-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.furnace-conversion-hero .furnace-hero-quiz + .page-actions { display: none; }
