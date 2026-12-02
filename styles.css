@@ -4341,3 +4341,10 @@ h3 {
 }
 @media (min-width: 641px) { .furnace-hero-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .furnace-conversion-hero .furnace-hero-quiz + .page-actions { display: none; }
+
+/* Second-opinion quote upload on the estimate form */
+.quote-upload-toggle { justify-self: start; padding: 0; border: 0; background: none; color: var(--navy, #0b2545); font: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.quote-upload { display: grid; gap: 8px; padding: 14px; border: 1px dashed #9aa8b8; border-radius: 10px; background: #f6f8fb; }
+.quote-upload[hidden], .quote-upload-toggle[hidden] { display: none; }
+.quote-upload input[type="file"] { width: 100%; min-height: 48px; padding: 10px; border: 1px solid #c8d1dc; border-radius: 8px; background: #fff; font-size: 15px; }
+.quote-upload small { color: var(--muted); font-size: 14px; line-height: 1.4; }

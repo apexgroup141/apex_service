@@ -169,8 +169,21 @@ document.querySelectorAll("[data-offer-ends]").forEach((offer) => {
 
 // "Send us your quote" links open the estimate form with a note the owner sees in Telegram.
 const offerNotes = {
-  "second-opinion": "Second opinion: I already have a quote from another company. Please contact me so I can send it to you."
+  "second-opinion": "Second opinion: I already have a quote from another company."
 };
+// The quote upload is open from the start on second-opinion links; elsewhere one tap opens it.
+const quoteUpload = document.querySelector("[data-quote-upload]");
+const quoteToggle = document.querySelector("[data-quote-toggle]");
+const openQuoteUpload = () => {
+  if (!quoteUpload) return;
+  quoteUpload.hidden = false;
+  if (quoteToggle) quoteToggle.hidden = true;
+};
+if (params.get("offer") === "second-opinion") openQuoteUpload();
+quoteToggle?.addEventListener("click", () => {
+  openQuoteUpload();
+  quoteUpload?.querySelector("input")?.focus();
+});
 const furnaceNotes = {
   works: "Furnace: it still works. I'd like a price for a replacement."
 };
@@ -666,6 +679,12 @@ if (leadForm) {
       return;
     }
 
+    const quoteFiles = [...(leadForm.querySelector("[data-quote-files]")?.files || [])];
+    if (quoteFiles.length > 5 || quoteFiles.some((file) => file.size > 10 * 1024 * 1024)) {
+      setFormStatus("Please attach up to 5 files, 10 MB each. A phone photo of the quote is enough.", "error");
+      return;
+    }
+
     setFormStatus("Sending request...");
     submissionInProgress = true;
     submitButton.disabled = true;
@@ -683,6 +702,8 @@ if (leadForm) {
       payload.message = payload.notes;
     }
     payload.phone = `+1${phoneDigits}`;
+    delete payload.quote_files;
+    if (quoteFiles.length) payload.quote_files_count = quoteFiles.length;
     window.apexLeadContext.decorate(payload, leadForm);
     const pendingUserData = window.apexLeadContext.hashUserData(payload);
 
@@ -721,6 +742,15 @@ if (leadForm) {
         window.sessionStorage.setItem(googleAdsLeadPendingKey, payload.submission_id || "1");
       } catch {
         // Continue to the confirmation page if session storage is unavailable.
+      }
+      // The lead is already saved; the quote follows it to Telegram. A failed upload
+      // still opens the thank-you page, and the owner's message says a quote was attached.
+      if (quoteFiles.length && payload.submission_id) {
+        setFormStatus("Uploading your quote...");
+        const upload = new FormData();
+        upload.append("ref", payload.submission_id);
+        quoteFiles.forEach((file) => upload.append("files", file, file.name));
+        await window.fetch("/api/lead-files", { method: "POST", body: upload }).catch(() => null);
       }
       await window.apexLeadContext.rememberUserData(pendingUserData);
       window.location.href = "/thank-you";

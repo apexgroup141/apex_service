@@ -55,6 +55,11 @@
           </fieldset>
 
           <label>Additional notes <span class="optional-label">Optional</span><textarea name="notes" rows="6" placeholder="Tell us about the system, home, timing, or anything else we should know."></textarea></label>
+          <button class="quote-upload-toggle" type="button" data-quote-toggle>Already have a quote from another company? Attach it</button>
+          <div class="quote-upload" data-quote-upload hidden>
+            <label>Your quote from another company <span class="optional-label">Optional</span><input name="quote_files" type="file" accept=".pdf,.doc,.docx,.heic,.heif,image/*" multiple data-quote-files /></label>
+            <small>A photo of the paper quote works. Up to 5 files, 10 MB each. We'll send you our written quote within 24 hours.</small>
+          </div>
           <label class="form-honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off" /></label>
           <p class="form-status" aria-live="polite" data-form-status></p>
           <button class="button primary estimate-submit" type="submit">Get My Free Estimate</button>

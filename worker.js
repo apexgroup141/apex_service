@@ -28,6 +28,16 @@ import {
   verifyTurnstile
 } from "./lead-guard.js";
 import { YARD_CATEGORIES, YARD_EQUIPMENT, YARD_LEAD_SOURCE, YARD_REDIRECT_URL, YARD_TASKS } from "./yard-lead.js";
+import {
+  MAX_QUOTE_FILES,
+  MAX_QUOTE_REQUEST_BYTES,
+  QUOTE_FILES_MARK,
+  QUOTE_UPLOAD_WINDOW_MS,
+  isAllowedQuoteFile,
+  quoteCaption,
+  quoteFileName,
+  sendTelegramDocument
+} from "./quote-files.js";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -281,6 +291,7 @@ const formatLeadMessage = (lead, request) => {
     `<b>Area:</b> ${escapeHtml(lead.area || "Not provided")}`,
     `<b>Service:</b> ${escapeHtml(lead.service || "Not selected")}`,
     `<b>Message:</b> ${escapeHtml(lead.message || "No message")}`,
+    ...(lead.quoteFiles ? [`<b>Quote attached:</b> ${lead.quoteFiles} file${lead.quoteFiles === 1 ? "" : "s"}, sent in the next message${lead.quoteFiles === 1 ? "" : "s"}`] : []),
     "",
     `<b>Page:</b> ${escapeHtml(page)}`,
     ...sourceLine(lead),
@@ -484,10 +495,62 @@ const handleLead = async (request, env) => {
     source,
     estimate,
     preferredContactMethods,
+    quoteFiles: isInstantEstimate ? 0 : Math.min(Math.max(Math.trunc(Number(lead.quote_files_count)) || 0, 0), MAX_QUOTE_FILES),
     page: clean(request.headers.get("referer") || "", 500),
     submissionId: cleanSubmissionId(lead.submission_id),
     attribution: sanitizeAttribution(lead.attribution)
   }, request, env, lead);
+};
+
+// Second-opinion quotes: files for a lead saved in the last 30 minutes, sent once to Telegram.
+// Held (possible spam) leads get no files. The lead row records that the files were sent.
+const handleQuoteFiles = async (request, env) => {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (Number(request.headers.get("content-length") || 0) > MAX_QUOTE_REQUEST_BYTES) {
+    return json({ error: "Files are too large" }, 413);
+  }
+  if (!env.DB) return json({ error: "Not available" }, 503);
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return json({ error: "Invalid request" }, 400);
+  }
+  const submissionId = cleanSubmissionId(form.get("ref"));
+  const files = form.getAll("files");
+  if (!submissionId || !files.length || files.length > MAX_QUOTE_FILES || !files.every(isAllowedQuoteFile)) {
+    return json({ error: "Attach up to 5 photos, PDF or Word files, 10 MB each." }, 400);
+  }
+
+  const lead = await env.DB.prepare(
+    "SELECT id, name, phone, service, created_at, notify_status FROM leads WHERE submission_id = ?"
+  ).bind(submissionId).first();
+  const age = Date.now() - Date.parse(lead?.created_at);
+  if (!lead || lead.notify_status === "held" || !(age >= 0 && age <= QUOTE_UPLOAD_WINDOW_MS)) {
+    return json({ error: "Request not found" }, 404);
+  }
+
+  // Claim before sending, so a repeated upload never reaches Telegram twice.
+  const claim = await env.DB.prepare(
+    `UPDATE leads SET message = TRIM(COALESCE(message, '') || ' | ' || ?) WHERE id = ? AND COALESCE(message, '') NOT LIKE ?`
+  ).bind(`${QUOTE_FILES_MARK} ${files.length}`, lead.id, `%${QUOTE_FILES_MARK}%`).run();
+  if (Number(claim?.meta?.changes || 0) !== 1) return json({ ok: true, duplicate: true });
+
+  let sent = 0;
+  for (const [index, file] of files.entries()) {
+    try {
+      await sendTelegramDocument(env, file, quoteFileName(file, index), quoteCaption(lead, index, files.length));
+      sent += 1;
+    } catch (error) {
+      console.error(`Quote file ${index + 1} for lead ${lead.id} was not sent`, String(error?.message || error));
+    }
+  }
+  if (sent < files.length) {
+    await sendTelegramMessage(env, `<b>Lead #${lead.id}:</b> ${files.length - sent} of ${files.length} quote files could not be sent. Ask the customer to text or email the quote.`).catch(() => {});
+    return json({ ok: false, sent }, 502);
+  }
+  return json({ ok: true, sent });
 };
 
 const handleYardLead = async (raw, request, env) => {
@@ -1172,6 +1235,15 @@ export default {
       } catch (error) {
         console.error(error);
         return json({ error: "Could not send request" }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/lead-files") {
+      try {
+        return await handleQuoteFiles(request, env);
+      } catch (error) {
+        console.error(error);
+        return json({ error: "Could not send files" }, 500);
       }
     }
 
