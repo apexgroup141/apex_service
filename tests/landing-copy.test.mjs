@@ -47,7 +47,9 @@ test("approved starting prices and the service area appear in each landing page 
     assert.ok(heroOf(file).includes(area), file);
   }
   assert.match(heroOf("services/mini-splits.html"), /<h1[^>]*>Ductless Mini-Split Installation<\/h1>/);
-  assert.match(heroOf("services/mini-splits.html"), /Get Free Estimate/);
+  assert.match(heroOf("services/mini-splits.html"), /Prefer an on-site visit\? <a href="\/get-estimate\?service=Mini-split%20installation">Get Free Estimate<\/a>/);
+  assert.match(heroOf("services/mini-splits.html"), /Installed from \$5,000/);
+  assert.doesNotMatch(heroOf("services/mini-splits.html"), /class="button primary heat-pump-hero-estimate"/);
   assert.match(heroOf("services/mini-splits.html"), /See My Options &amp; Pricing/);
 });
 
@@ -96,4 +98,17 @@ test("both instant estimates show the price range only after a phone number or e
 test("the AC page is served through the Worker so the rating badge renders", () => {
   assert.match(read("wrangler.jsonc"), /"\/services\/air-conditioning"/);
   assert.match(read("worker.js"), /url\.pathname === "\/services\/air-conditioning"/);
+});
+
+test("the mini-split hero asks the room question and the calculator skips it when answered", () => {
+  const hero = read("services/mini-splits.html").match(/<section class="[^"]*hero[^"]*"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.match(hero, /How many rooms do you want to heat &amp; cool\?/);
+  const quiz = read("instant-estimate/mini-split.html");
+  for (const value of ["1", "2", "3", "4_plus"]) {
+    assert.ok(hero.includes(`href="/instant-estimate/mini-split?zones=${value}"`), value);
+    assert.match(quiz, new RegExp(`name="zones" value="${value}"`), `calculator has zones=${value}`);
+  }
+  const script = read("instant-estimate.js");
+  assert.match(script, /pageParams\.get\(name\)/);
+  assert.match(script, /showStep\(nextOpenStep\(1\)/);
 });

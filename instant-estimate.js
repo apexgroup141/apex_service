@@ -184,6 +184,25 @@ if (root?.dataset.systemType === "heat_pump") {
   let submissionInProgress = false;
   let advanceTimer = null;
 
+  // An answer picked on the service page (e.g. ?zones=2) is pre-checked and its step skipped.
+  const prefilled = new Set();
+  const pageParams = new URLSearchParams(window.location.search);
+  steps.forEach((step) => {
+    const name = step.dataset.name;
+    const value = pageParams.get(name);
+    if (!value || name === "priorities") return;
+    const input = [...step.querySelectorAll(`input[name="${name}"]`)].find((option) => option.value === value);
+    if (!input) return;
+    input.checked = true;
+    state.answers[name] = value;
+    prefilled.add(name);
+  });
+  const nextOpenStep = (number) => {
+    let next = number;
+    while (next < steps.length && prefilled.has(steps[next - 1].dataset.name)) next += 1;
+    return next;
+  };
+
   const track = (eventName, payload = {}) => {
     if (typeof window.gtag === "function") window.gtag("event", eventName, payload);
     else {
@@ -256,7 +275,7 @@ if (root?.dataset.systemType === "heat_pump") {
     const sourceStep = Number(input.closest("[data-step]")?.dataset.step || state.currentStep);
     window.clearTimeout(advanceTimer);
     advanceTimer = window.setTimeout(() => {
-      if (state.currentStep === sourceStep) showStep(Math.min(sourceStep + 1, steps.length));
+      if (state.currentStep === sourceStep) showStep(nextOpenStep(Math.min(sourceStep + 1, steps.length)));
     }, 160);
   });
 
@@ -387,6 +406,6 @@ if (root?.dataset.systemType === "heat_pump") {
     }
   });
 
-  track("instant_estimate_start", { system_type: "mini_split" });
-  showStep(1, { focus: false });
+  track("instant_estimate_start", { system_type: "mini_split", ...(state.answers.zones && prefilled.has("zones") ? { zones_from_page: state.answers.zones } : {}) });
+  showStep(nextOpenStep(1), { focus: false });
 }

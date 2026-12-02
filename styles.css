@@ -4281,3 +4281,30 @@ h3 {
 .page-hero .limited-offer p, .page-hero .limited-offer small, .page-hero .limited-offer a { color: var(--ink); }
 .page-hero .limited-offer-deal strong { color: #b33a00; }
 @media (max-width: 640px) { .limited-offer { padding: 12px 14px; font-size: 0.95rem; } }
+
+/* Mini-split hero: price above the H1, one main button, lighter first screen on phones (draft 01.12.2026) */
+.mini-split-conversion-hero > p.mini-split-hero-price { margin: 0 0 10px; color: #ffc078; font-size: 15px; font-weight: 850; letter-spacing: .02em; }
+.mini-split-conversion-hero > p.mini-split-hero-note a { color: #fff; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .mini-split-conversion-hero > p.mini-split-hero-price { margin-bottom: 8px; font-size: 14px; }
+  .mini-split-conversion-hero > p:not(.eyebrow):not(.mini-split-hero-price):not(.mini-split-hero-note):not(.service-area-line):not(.service-hero-license) { font-size: 17px; }
+  .mini-split-conversion-hero .limited-offer { margin-top: 14px; padding: 10px 12px; font-size: 0.9rem; }
+  .mini-split-conversion-hero .limited-offer small { font-size: 0.75rem; }
+  .mini-split-conversion-hero .mini-split-trust-line { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 12px; }
+  .mini-split-conversion-hero .mini-split-trust-line span:first-child { display: none; }
+  .mini-split-conversion-hero .mini-split-trust-line span::before { margin-right: 5px; }
+}
+
+/* Mini-split hero: first calculator question on the page (draft 01.12.2026) */
+.mini-split-hero-quiz { max-width: 560px; margin-top: 20px; }
+.mini-split-conversion-hero .mini-split-hero-quiz p { margin: 0 0 10px; color: #fff; font-size: 18px; font-weight: 850; line-height: 1.3; }
+.mini-split-hero-quiz-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mini-split-hero-quiz-options a { display: flex; min-height: 56px; align-items: center; justify-content: center; border-radius: 8px; background: #bc1524; color: #fff; font-size: 22px; font-weight: 850; text-decoration: none; box-shadow: 0 10px 24px rgba(188,21,36,.24); }
+.mini-split-hero-quiz-options a:hover, .mini-split-hero-quiz-options a:focus-visible { background: #a9111f; color: #fff; }
+.mini-split-conversion-hero .mini-split-hero-quiz + .page-actions .button.primary { border: 1px solid rgba(255,255,255,.6); background: transparent; box-shadow: none; color: #fff; }
+@media (max-width: 640px) {
+  .mini-split-hero-quiz { margin-top: 16px; }
+  .mini-split-conversion-hero .mini-split-hero-quiz p { font-size: 17px; }
+  .mini-split-conversion-hero .mini-split-hero-quiz + .page-actions { margin-top: 12px; }
+  .mini-split-conversion-hero .mini-split-hero-quiz + .page-actions .button.primary { display: none; }
+}
