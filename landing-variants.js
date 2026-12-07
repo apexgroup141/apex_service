@@ -42,8 +42,8 @@ export const LANDING_VARIANTS = {
     cta: "See Conversion Options"
   },
   "ms-install": {
-    h1: "Ductless Mini-Split Installation",
-    sub: "Single- and multi-zone ductless systems installed by a licensed, owner-operated team. See estimated price ranges in one minute.",
+    h1: "Ductless Mini-Split Installation in Puget Sound",
+    sub: "Single- and multi-zone ductless systems in Pierce, King and Thurston counties by a licensed, owner-operated team. See price ranges in one minute.",
     cta: "See My Options & Pricing"
   },
   "ms-replace": {

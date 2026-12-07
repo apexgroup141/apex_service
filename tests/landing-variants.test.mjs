@@ -51,12 +51,12 @@ test("every variant id matches its page prefix and fits the copy limits", () => 
   }
 });
 
-test("the 17 variants keep the copy the owner approved (2026-10-30, ms-cost revised 2026-10-31)", async () => {
+test("the 17 variants keep the copy the owner approved (2026-10-30, ms-cost revised 2026-10-31, ms-install revised 2026-12-07)", async () => {
   const { createHash } = await import("node:crypto");
   // Any wording change must be re-approved; update this hash only together with that approval.
   const digest = createHash("sha256").update(JSON.stringify(LANDING_VARIANTS)).digest("hex");
   assert.equal(Object.keys(LANDING_VARIANTS).length, 17);
-  assert.equal(digest, "4fcfba87e49c580c1e540cf859a3068c1687fdda04f3f8de3bb20e22d7a87585");
+  assert.equal(digest, "0626ebb3887cef4cacdc2a687d6d88d084ade56abf2e4644d781d964a7891f5d");
 });
 
 test("Heat Pump, Mini-Split and Furnace are switched on; AC stays off", () => {

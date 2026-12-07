@@ -195,6 +195,9 @@ if (offerNoteField && pageNote && !offerNoteField.value) {
 const googleAdsLeadDestination = "AW-18358155203/eht5CKv_lvgcEMPv7LFE";
 // Same rule as the tag snippet in scripts/build.mjs: previews and local servers send no conversions.
 const isLiveSite = /(^|\.)apexgroupwa\.com$/i.test(window.location.hostname);
+// Real-visitor page speed to GA4 (assets/web-vitals-report.js). import() is asynchronous and does not
+// block rendering; it starts now rather than on "load" so visitors who leave a slow page early still count.
+if (isLiveSite) import("/assets/web-vitals-report.js").catch(() => {});
 const googleAdsLeadPendingKey = "apex_google_ads_lead_pending";
 const googleAdsUserDataKey = "apex_google_ads_user_data";
 const openAiLeadSentKey = "apex_openai_lead_sent";
