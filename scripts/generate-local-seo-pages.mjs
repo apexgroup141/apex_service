@@ -515,6 +515,20 @@ function pageHtml(area, service) {
         <div class="cta-strip"><div><p class="eyebrow">Mini-split installation</p><h3>3-zone Mitsubishi mini-split installation</h3><p>Follow this new-construction project from refrigerant line-set and condensate rough-in through the finished indoor units and outdoor heat pump installation.</p></div><a class="button secondary" href="/projects/mitsubishi-3-zone-mini-split-new-construction">View Installation Project</a></div>
         <div class="cta-strip"><div><p class="eyebrow">Mini-split maintenance</p><h3>Daikin deep cleaning and maintenance</h3><p>See protected cleaning of a Daikin indoor unit with visible internal buildup, before-and-after results, reassembly, and final operation checks.</p></div><a class="button secondary" href="/projects/daikin-mini-split-deep-cleaning-seattle">View Cleaning Project</a></div>
       </section>`
+    : area.slug === "issaquah" && service.slug === "mini-split-installation"
+    ? `
+
+      <section class="content-section project-spotlight project-spotlight-stack" aria-labelledby="issaquah-projects-title">
+        <div class="section-heading"><p class="eyebrow">Completed Issaquah project</p><h2 id="issaquah-projects-title">See a mini-split we installed in Issaquah.</h2></div>
+        <div class="cta-strip"><div><p class="eyebrow">Mini-split installation</p><h3>2-zone Hisense mini-split in Issaquah</h3><p>One outdoor unit with 15,000 and 7,000 BTU indoor units for a lounge room and a bedroom, including an indoor unit mounted before the wall was finished, a nitrogen leak test and a deep vacuum before startup.</p></div><a class="button secondary" href="/projects/hisense-2-zone-mini-split-issaquah">View Installation Project</a></div>
+      </section>`
+    : area.slug === "tumwater" && service.slug === "mini-split-installation"
+    ? `
+
+      <section class="content-section project-spotlight project-spotlight-stack" aria-labelledby="tumwater-projects-title">
+        <div class="section-heading"><p class="eyebrow">Completed Thurston County project</p><h2 id="tumwater-projects-title">See a mini-split project we completed nearby.</h2></div>
+        <div class="cta-strip"><div><p class="eyebrow">Commercial mini-split installation</p><h3>Daycare mini-splits in Tenino</h3><p>Three outdoor units and six indoor units for a daycare, with 24,000 BTU units in the classrooms, condensate drains run inside open walls and nitrogen leak tests on every system.</p></div><a class="button secondary" href="/projects/daycare-mini-split-installation-tenino">View Installation Project</a></div>
+      </section>`
     : "";
   const faqJson = service.faq.map(([question, answer]) => ({
     "@type": "Question",
@@ -732,6 +746,8 @@ function sitemapXml(pages) {
     "/projects/daikin-mini-split-deep-cleaning-seattle",
     "/projects/daikin-heat-pump-installation-seattle",
     "/projects/fantech-erv-gym-ventilation-north-bend",
+    "/projects/hisense-2-zone-mini-split-issaquah",
+    "/projects/daycare-mini-split-installation-tenino",
     "/blog",
     "/blog/tacoma-heat-pump-retrofit",
     "/blog/mini-split-not-heating",
