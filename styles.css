@@ -3230,6 +3230,7 @@ h3 {
 .project-spec-table tr:last-child th, .project-spec-table tr:last-child td { border-bottom: 0; }
 .project-spec-table th { width: 46%; color: var(--ink); font-weight: 850; }
 .project-spec-table td { color: var(--ink); }
+.project-kitchen-gallery { margin-top: 22px; }
 .project-spec-note { margin: 0; font-size: 14px !important; line-height: 1.6; }
 .project-stage-grid article > p { margin: 0; color: var(--muted); line-height: 1.7; }
 @media (max-width: 560px) { .project-spec-table th, .project-spec-table td { display: block; width: auto; padding: 4px 14px; border-bottom: 0; } .project-spec-table th { padding-top: 12px; } .project-spec-table td { padding-bottom: 12px; border-bottom: 1px solid var(--line); } }
