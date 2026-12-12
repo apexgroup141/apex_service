@@ -53,3 +53,15 @@ test("each hero offer has a blue claim button that tags the lead with the offer"
     assert.match(script, new RegExp(`"${key}": "Winter offer:`), key);
   }
 });
+
+test("the furnace page offers an urgent no-heat replacement that ticks the urgent box on the form", () => {
+  const page = read("services/furnaces.html");
+  const form = read("get-estimate.html");
+  const script = read("script.js");
+  assert.match(page, /No heat\? Furnace replaced within 12–24 hours of your approved estimate\./);
+  assert.match(page, /class="no-heat-call" href="tel:\+12532821126"/);
+  assert.match(page, /href="\/get-estimate\?service=Furnace%20replacement&amp;urgent=no-heat&amp;offer=no-heat-furnace"/);
+  assert.match(form, /<input type="checkbox" name="urgent" value="yes" data-urgent-field \/>/);
+  assert.match(script, /params\.get\("urgent"\) === "no-heat"/);
+  assert.match(script, /"no-heat-furnace":/);
+});

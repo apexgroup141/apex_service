@@ -283,6 +283,7 @@ const formatLeadMessage = (lead, request) => {
   });
 
   return [
+    ...(lead.urgent ? ["🔴 <b>URGENT: NO HEAT, CALL BACK NOW</b>"] : []),
     "<b>New Apex HVAC request</b>",
     "",
     `<b>Name:</b> ${escapeHtml(lead.name)}`,
@@ -428,6 +429,9 @@ const handleLead = async (request, env) => {
   const area = clean(lead.area, 160);
   const service = clean(lead.service, 160);
   const message = clean(lead.message, 1600);
+  // "Urgent: no heat right now" box on the estimate form. It leads the Telegram message and the
+  // saved message, so the owner calls these back first.
+  const urgent = !isInstantEstimate && ["yes", "on", "true"].includes(clean(lead.urgent, 10).toLowerCase());
   const preferredContactMethods = isInstantEstimate
     ? [...new Set((Array.isArray(lead.preferred_contact_methods) ? lead.preferred_contact_methods : [lead.preferred_contact_methods])
       .map((value) => clean(value, 20).toLowerCase())
@@ -464,7 +468,7 @@ const handleLead = async (request, env) => {
         `Selected option: ${labelEstimateValue(estimate.selectedTier)}`,
         `Preferred contact: ${preferredContactMethods.map((value) => value === "phone" ? "Phone" : "Email").join(" and ")}`
       ].join(" | ")
-    : message;
+    : urgent ? `URGENT: no heat right now.${message ? ` ${message}` : ""}` : message;
   const submittedPhone = isInstantEstimate && !preferredContactMethods.includes("phone") ? "" : phone;
   const submittedEmail = isInstantEstimate && !preferredContactMethods.includes("email") ? "" : email;
 
@@ -492,6 +496,7 @@ const handleLead = async (request, env) => {
     service,
     area,
     message: storedMessage,
+    urgent,
     source,
     estimate,
     preferredContactMethods,

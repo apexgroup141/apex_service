@@ -173,7 +173,8 @@ const offerNotes = {
   "winter-furnace": "Winter offer: gas furnace replacement from $2,500 (96% high-efficiency from $3,500).",
   "winter-heat-pump": "Winter offer: $500 off a new heat pump installation.",
   "winter-mini-split": "Winter offer: $500 off a new mini-split installation.",
-  "winter-500": "Winter offer: $500 off a new heat pump or mini-split installation."
+  "winter-500": "Winter offer: $500 off a new heat pump or mini-split installation.",
+  "no-heat-furnace": "No heat: I need a furnace replacement as soon as possible."
 };
 // The quote upload is open from the start on second-opinion links; elsewhere one tap opens it.
 const quoteUpload = document.querySelector("[data-quote-upload]");
@@ -191,6 +192,9 @@ quoteToggle?.addEventListener("click", () => {
 const furnaceNotes = {
   works: "Furnace: it still works. I'd like a price for a replacement."
 };
+// ?urgent=no-heat links (the furnace page's "No heat?" block) tick the urgent box.
+const urgentField = document.querySelector("[data-urgent-field]");
+if (urgentField && params.get("urgent") === "no-heat") urgentField.checked = true;
 const offerNoteField = document.querySelector('textarea[name="notes"]');
 const pageNote = offerNotes[params.get("offer")] || furnaceNotes[params.get("furnace")];
 if (offerNoteField && pageNote && !offerNoteField.value) {

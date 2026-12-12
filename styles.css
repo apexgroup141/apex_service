@@ -4396,3 +4396,19 @@ h3 {
   .mini-split-hero-split > .mini-split-hero-photo { left: 0; bottom: auto; width: 100%; max-width: none; height: min(72vw, 430px); aspect-ratio: auto; object-position: center 45%; -webkit-mask-image: none; mask-image: none; }
   .mini-split-hero-split::before { background: linear-gradient(180deg, rgba(3,21,54,0) 0, rgba(3,21,54,0) calc(min(72vw, 430px) - 70px), rgba(3,21,54,1) min(72vw, 430px), rgba(3,21,54,1) 100%); }
 }
+
+/* "No heat?" urgent furnace replacement block (services/furnaces) and the urgent box on the estimate form. */
+.no-heat-block, .page-hero .no-heat-block { margin: 12px 0 6px; max-width: 640px; padding: 14px 16px; border-left: 4px solid #c92a2a; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); color: var(--ink); text-align: left; }
+.no-heat-block p, .page-hero .no-heat-block p { margin: 0; font-size: 1.05rem; line-height: 1.45; color: var(--ink); }
+.no-heat-block strong { color: #a61e1e; }
+.no-heat-block small { display: block; margin-top: 4px; font-size: 0.8rem; opacity: 0.85; color: var(--ink); }
+.no-heat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.no-heat-actions a, .page-hero .no-heat-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border-radius: 8px; font-weight: 800; line-height: 1.2; text-decoration: none; }
+.page-hero .no-heat-actions .no-heat-call, .no-heat-call { background: #c92a2a; color: #fff; }
+.page-hero .no-heat-actions .no-heat-call:hover, .no-heat-call:hover { background: #a61e1e; color: #fff; }
+.page-hero .no-heat-actions .no-heat-request, .no-heat-request { border: 2px solid #c92a2a; background: #fff; color: #a61e1e; }
+@media (max-width: 640px) { .no-heat-block { padding: 12px 14px; font-size: 0.95rem; } .no-heat-actions a { flex: 1 1 100%; justify-content: center; } }
+.urgent-choice, .lead-form label.urgent-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 2px solid #f1b0b0; border-radius: 8px; background: #fff5f5; cursor: pointer; }
+.urgent-choice input, .lead-form .urgent-choice input { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0; padding: 0; flex: none; accent-color: #c92a2a; }
+.urgent-choice span { font-weight: 400; }
+.urgent-choice strong { display: block; color: #a61e1e; }

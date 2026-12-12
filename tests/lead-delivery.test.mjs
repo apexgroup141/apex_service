@@ -352,3 +352,29 @@ test("unexpanded or encoded {oppref} placeholders never make a visit ChatGPT Ads
     tg.restore();
   }
 });
+
+test("an urgent no-heat estimate request leads the Telegram message and the saved message", async () => {
+  const { db, binding } = createD1();
+  const tg = telegram();
+  try {
+    const response = await postLead({ DB: binding, ...secrets }, { ...genericLead, service: "Furnace service", urgent: "yes" });
+    assert.equal(response.status, 200);
+    assert.match(tg.calls[0].body.text, /^🔴 <b>URGENT: NO HEAT, CALL BACK NOW<\/b>\n<b>New Apex HVAC request<\/b>/);
+    const [row] = leads(db);
+    assert.equal(row.message, "URGENT: no heat right now. Local delivery test");
+  } finally {
+    tg.restore();
+  }
+});
+
+test("a request without the urgent box has no urgent line", async () => {
+  const { db, binding } = createD1();
+  const tg = telegram();
+  try {
+    await postLead({ DB: binding, ...secrets }, genericLead);
+    assert.match(tg.calls[0].body.text, /^<b>New Apex HVAC request<\/b>/);
+    assert.equal(leads(db)[0].message, "Local delivery test");
+  } finally {
+    tg.restore();
+  }
+});
