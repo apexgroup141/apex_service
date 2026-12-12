@@ -27,11 +27,14 @@ test("the second-opinion link prefills a note for the owner", () => {
   assert.match(script, /data-offer-ends/);
 });
 
-test("the furnace page offers a free thermostat until January 31, 2027 and asks if the furnace still works", () => {
+test("the furnace page offers replacement from $2,500 until January 31, 2027 and asks if the furnace still works", () => {
   const page = readFileSync(new URL("../services/furnaces.html", import.meta.url), "utf8");
   const hero = page.match(/<section class="[^"]*hero[^"]*"[\s\S]*?<\/section>/)?.[0] || "";
   assert.match(hero, /<div class="limited-offer" data-offer-ends="2027-02-01">/);
-  assert.match(hero, /free ecobee smart thermostat<\/strong> with a new furnace installation when you sign your Apex estimate by January 31, 2027/);
+  assert.match(hero, /Winter offer: gas furnace replacement from \$2,500<\/strong> installed, for a standard 80% efficiency furnace up to 90,000 BTU, when you sign your Apex estimate by January 31, 2027/);
+  assert.match(hero, /free ecobee smart thermostat/);
+  for (const offer of page.match(/<[^>]*data-offer-ends[^>]*>[^<]*(?:<strong>[^<]*<\/strong>)?[^<]*\$2,500/g) || []) assert.match(offer, /data-offer-ends="2027-02-01"/);
+  assert.equal((page.match(/\$2,500/g) || []).length >= 4, true);
   assert.match(hero, /Is your furnace still working\?/);
   assert.ok(hero.includes('href="tel:+12532821126">No heat right now'));
   assert.ok(hero.includes("furnace=works"));

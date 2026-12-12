@@ -42,7 +42,7 @@ test("approved starting prices and the service area appear in each landing page 
   const area = "Serving homeowners in Tacoma, Olympia, Seattle and across Pierce, King &amp; Thurston counties.";
   assert.match(heroOf("services/heat-pumps.html"), /Heat Pumps From \$7,500/);
   assert.match(heroOf("services/mini-splits.html"), /Mini Splits From \$5,000 Installed/);
-  assert.match(heroOf("services/furnaces.html"), /New Furnaces From \$3,500 Installed/);
+  assert.match(heroOf("services/furnaces.html"), /Gas Furnace Replacement From \$2,500/);
   for (const file of ["services/heat-pumps.html", "services/mini-splits.html", "services/furnaces.html", "services/air-conditioning.html"]) {
     assert.ok(heroOf(file).includes(area), file);
   }

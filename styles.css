@@ -3604,6 +3604,8 @@ h3 {
 .furnace-price-card h3 { max-width: 430px; margin: 0 0 14px; font-size: clamp(23px,2.5vw,31px); }
 .furnace-price-card strong { display: block; margin-bottom: 16px; color: var(--deep); font-size: clamp(34px,4vw,48px); line-height: 1.05; white-space: nowrap; }
 .furnace-price-card p { margin: 0 0 26px; color: var(--muted); line-height: 1.65; }
+.furnace-price-card .furnace-offer-note { margin-top: -12px; padding: 10px 12px; border-left: 4px solid #2f6fa8; border-radius: 8px; background: #eaf3fb; color: var(--ink); font-size: 15px; line-height: 1.45; }
+.furnace-price-card .furnace-offer-note strong { display: inline; margin: 0; color: #0f4c81; font-size: inherit; line-height: inherit; white-space: normal; }
 .furnace-price-card .button { width: fit-content; margin-top: auto; }
 .furnace-price-badge { width: fit-content; margin-bottom: 14px; padding: 7px 10px; border-radius: 999px; background: #2f6fa8; color: var(--white); font-size: 10px; font-weight: 950; letter-spacing: .06em; }
 .furnace-brand-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -4296,15 +4298,15 @@ h3 {
 .thank-you-estimate .estimate-financing { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .thank-you-estimate .estimate-financing .button { margin-top: 4px; }
 .home-hero-trust a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.limited-offer { margin: 18px 0 6px; max-width: 640px; padding: 14px 16px; border-left: 4px solid #d9480f; border-radius: 8px; background: #fff4e6; color: var(--ink); text-align: left; }
+.limited-offer { margin: 18px 0 6px; max-width: 640px; padding: 14px 16px; border-left: 4px solid #2f6fa8; border-radius: 8px; background: #eaf3fb; color: var(--ink); text-align: left; }
 .limited-offer p { margin: 0; line-height: 1.45; }
-.limited-offer-deal strong { color: #b33a00; }
+.limited-offer-deal strong { color: #0f4c81; }
 .limited-offer small { display: block; margin-top: 4px; font-size: 0.8rem; opacity: 0.8; }
 .limited-offer-deal + .limited-offer-quote { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
 .limited-offer-quote a { font-weight: 800; color: inherit; }
 .limited-offer-compact { margin: 12px 0; padding: 10px 12px; font-size: 0.95rem; }
 .page-hero .limited-offer p, .page-hero .limited-offer small, .page-hero .limited-offer a { color: var(--ink); }
-.page-hero .limited-offer-deal strong { color: #b33a00; }
+.page-hero .limited-offer-deal strong { color: #0f4c81; }
 @media (max-width: 640px) { .limited-offer { padding: 12px 14px; font-size: 0.95rem; } }
 
 /* Mini-split hero: price above the H1, one main button, lighter first screen on phones (draft 01.12.2026) */
