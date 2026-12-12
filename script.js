@@ -169,7 +169,11 @@ document.querySelectorAll("[data-offer-ends]").forEach((offer) => {
 
 // "Send us your quote" links open the estimate form with a note the owner sees in Telegram.
 const offerNotes = {
-  "second-opinion": "Second opinion: I already have a quote from another company."
+  "second-opinion": "Second opinion: I already have a quote from another company.",
+  "winter-furnace": "Winter offer: gas furnace replacement from $2,500 (96% high-efficiency from $3,500).",
+  "winter-heat-pump": "Winter offer: $500 off a new heat pump installation.",
+  "winter-mini-split": "Winter offer: $500 off a new mini-split installation.",
+  "winter-500": "Winter offer: $500 off a new heat pump or mini-split installation."
 };
 // The quote upload is open from the start on second-opinion links; elsewhere one tap opens it.
 const quoteUpload = document.querySelector("[data-quote-upload]");

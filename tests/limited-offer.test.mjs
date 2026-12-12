@@ -44,3 +44,12 @@ test("the furnace page offers replacement from $2,500 until January 31, 2027 and
   const script = readFileSync(new URL("../script.js", import.meta.url), "utf8");
   assert.match(script, /furnaceNotes\[params\.get\("furnace"\)\]/);
 });
+
+test("each hero offer has a blue claim button that tags the lead with the offer", () => {
+  const script = read("script.js");
+  for (const [page, key] of [["services/furnaces.html", "winter-furnace"], ["services/heat-pumps.html", "winter-heat-pump"], ["services/mini-splits.html", "winter-mini-split"], ["areas/seattle.html", "winter-500"]]) {
+    const deal = read(page).match(/<div class="limited-offer-deal"[\s\S]*?<\/div>/)[0];
+    assert.match(deal, new RegExp(`<a class="limited-offer-cta" href="/get-estimate\\?[^"]*offer=${key}">Claim this offer: free estimate</a>`), page);
+    assert.match(script, new RegExp(`"${key}": "Winter offer:`), key);
+  }
+});

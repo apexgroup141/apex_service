@@ -4304,6 +4304,8 @@ h3 {
 .limited-offer small { display: block; margin-top: 4px; font-size: 0.8rem; opacity: 0.8; }
 .limited-offer-deal + .limited-offer-quote { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
 .limited-offer-quote a { font-weight: 800; color: inherit; }
+.limited-offer-cta, .page-hero .limited-offer a.limited-offer-cta { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 10px 18px; border-radius: 8px; background: #2f6fa8; color: #fff; font-weight: 800; line-height: 1.2; text-decoration: none; }
+.limited-offer-cta:hover, .limited-offer-cta:focus-visible, .page-hero .limited-offer a.limited-offer-cta:hover { background: #245a8a; color: #fff; }
 .limited-offer-compact { margin: 12px 0; padding: 10px 12px; font-size: 0.95rem; }
 .page-hero .limited-offer p, .page-hero .limited-offer small, .page-hero .limited-offer a { color: var(--ink); }
 .page-hero .limited-offer-deal strong { color: #0f4c81; }
