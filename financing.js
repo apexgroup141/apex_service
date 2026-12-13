@@ -6,6 +6,9 @@ export const FINANCING_CONFIG = Object.freeze({
   // false hides every monthly payment example (term switch, card payments, payment notes) and
   // keeps the prices and the Check Financing Offers button. Use it if Acorn asks to change the text.
   showMonthlyPayments: true,
+  // Payment examples on the service pages (service-pricing.js). Off until the owner confirms the
+  // wording meets Acorn's requirements; they also need showMonthlyPayments on.
+  showServicePagePayments: false,
   provider: "Acorn Finance",
   providerId: "acorn_finance",
   illustrativeAPR: 8.94,

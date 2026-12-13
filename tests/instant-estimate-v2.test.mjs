@@ -56,7 +56,7 @@ test("v2 shows exactly the old prices for the same answers", () => {
     const options = estimateOptions("mini_split", { zones });
     assert.deepEqual(Object.fromEntries(options.map((option) => [option.id, option.range])), getPriceRanges(zones), zones);
   }
-  assert.deepEqual(estimateOptions("mini_split", { zones: "not_sure" }).map((option) => option.range), ["From $5,000"]);
+  assert.deepEqual(estimateOptions("mini_split", { zones: "not_sure" }).map((option) => option.range), ["From $4,000"]);
   for (const tier of ["essential", "comfort", "premium", "not_sure"]) {
     const options = estimateOptions("heat_pump", { selected_tier: tier });
     assert.deepEqual(Object.fromEntries(options.map((option) => [option.id, option.range])), HEAT_PUMP_PRICES, tier);
@@ -65,14 +65,14 @@ test("v2 shows exactly the old prices for the same answers", () => {
 
 test("price bounds use the chosen option, or all options shown", () => {
   const heatPump = estimateOptions("heat_pump", {});
-  assert.deepEqual(priceBounds(heatPump, "not_sure"), { min: 7500, max: 20000 });
-  assert.deepEqual(priceBounds(heatPump, "comfort"), { min: 9000, max: 16000 });
-  assert.deepEqual(priceBounds(estimateOptions("mini_split", { zones: "1" }), "not_sure"), { min: 5000, max: null });
+  assert.deepEqual(priceBounds(heatPump, "not_sure"), { min: 6500, max: 20000 });
+  assert.deepEqual(priceBounds(heatPump, "comfort"), { min: 8000, max: 16000 });
+  assert.deepEqual(priceBounds(estimateOptions("mini_split", { zones: "1" }), "not_sure"), { min: 4000, max: null });
 });
 
 test("the lead summary lists every range shown with its monthly example", () => {
   const summary = estimateSummary(estimateOptions("mini_split", { zones: "2" }), 60);
-  assert.match(summary, /^Good \$6,500–\$8,000 \(~\$\d+–\$\d+\/mo\); Better \$8,000–\$9,500/);
+  assert.match(summary, /^Good \$6,000–\$8,000 \(~\$\d+–\$\d+\/mo\); Better \$8,000–\$9,500/);
   assert.match(summary, /Payment example: 60 mo at 8\.94% APR, \$0 down$/);
   assert.ok(summary.length <= 400);
 });
@@ -142,8 +142,8 @@ test("the lead keeps the shown ranges and payments in Telegram and D1", async ()
       body: JSON.stringify({ lead_source: "hvac_quiz", system_type: "heat_pump", preferred_contact_methods: ["email"], email: "local@example.com", area: "WA ", service: "Heat pump installation", project_type: "replacement", timeline: "asap", existing_system: "furnace_ac", ductwork: "yes", home_size: "1500_2000", system_preference: "all_electric", priorities: ["comfort"], selected_tier: "not_sure", price_range: "", estimate_summary: summary })
     }), env);
     assert.equal(response.status, 200);
-    assert.match(telegram.text, /Shown on screen:<\/b> Essential \$7,500–\$13,000 \(~\$121–\$209\/mo\); Comfort/);
-    assert.ok(stored.some((value) => String(value).includes("Shown: Essential $7,500–$13,000")));
+    assert.match(telegram.text, /Shown on screen:<\/b> Essential \$6,500–\$13,000 \(~\$105–\$209\/mo\); Comfort/);
+    assert.ok(stored.some((value) => String(value).includes("Shown: Essential $6,500–$13,000")));
   } finally {
     globalThis.fetch = originalFetch;
   }

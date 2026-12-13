@@ -591,6 +591,52 @@ if (window.location.pathname === "/thank-you" || window.location.pathname === "/
   }
 }
 
+// Service-page pricing blocks (data-service-pricing). Prices and payments are read from the HTML
+// the worker rendered (service-pricing.js); no personal data is sent.
+const servicePricingParams = (element) => {
+  const block = element.closest("[data-service-pricing]");
+  if (!block) return {};
+  const card = element.closest("[data-price-tier]");
+  const priceText = (card || block).querySelector("[data-price-key]")?.textContent || "";
+  const startingPrice = Number(priceText.replace(/[^\d]/g, "")) || undefined;
+  const payment = Number((card || block).querySelector("[data-monthly-payment]")?.dataset.monthlyPayment) || undefined;
+  const params = {
+    service_type: block.dataset.servicePricing,
+    placement: "service_pricing",
+    equipment_tier: card?.dataset.priceTier,
+    starting_price: startingPrice,
+    currency: startingPrice ? "USD" : undefined,
+    monthly_payment: payment,
+    financing_term_months: payment ? 84 : undefined,
+    financing_provider: payment ? "acorn_finance" : undefined
+  };
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined));
+};
+
+document.querySelectorAll("[data-service-pricing]").forEach((block) => {
+  // Lowest price in the block, and its payment when payments are shown.
+  const blockParams = () => {
+    const cards = [...block.querySelectorAll("[data-price-tier]")].map((card) => servicePricingParams(card.querySelector("[data-price-key]") || card));
+    const cheapest = cards.filter((card) => card.starting_price).sort((a, b) => a.starting_price - b.starting_price)[0] || servicePricingParams(block);
+    const { equipment_tier: _tier, ...params } = cheapest;
+    return params;
+  };
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      trackEvent("service_pricing_view", blockParams());
+    }, { threshold: 0.35 });
+    observer.observe(block);
+  }
+  block.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    if (link.matches("[data-financing-link]")) trackEvent("financing_click", { ...servicePricingParams(link), financing_provider: "acorn_finance" });
+    else if (link.matches("[data-service-calculator]")) trackEvent("service_calculator_click", { ...blockParams(), destination_url: link.href });
+  });
+});
+
 document.querySelectorAll('a[href]').forEach((link) => {
   let destination;
   try {
@@ -608,7 +654,9 @@ document.querySelectorAll('a[href]').forEach((link) => {
         link.dataset.ctaLocation ||
         (link.closest("header") ? "header" : link.closest("footer") ? "footer" : "page"),
       destination_url: destination.href,
-      page_location: window.location.href
+      page_location: window.location.href,
+      // Get Free Estimate in a pricing block: the same event, with the card's price (no new event).
+      ...servicePricingParams(link)
     };
     const opensSeparately =
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === "_blank";

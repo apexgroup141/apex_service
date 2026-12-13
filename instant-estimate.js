@@ -53,10 +53,12 @@ const watchContactForm = (contact, leadForm, track, systemType) => {
 
 const root = typeof document === "undefined" ? null : document.querySelector("[data-instant-estimate]");
 
+// Each lower bound equals that level's "From" price on /services/heat-pumps (service-pricing.js);
+// upper bounds are unchanged since 12.2026.
 export const HEAT_PUMP_PRICES = {
-  essential: "$7,500–$13,000",
-  comfort: "$9,000–$16,000",
-  premium: "$11,000–$20,000"
+  essential: "$6,500–$13,000",
+  comfort: "$8,000–$16,000",
+  premium: "$10,000–$20,000"
 };
 
 // Result cards. Names and descriptions are the ones the calculators already used.
@@ -72,7 +74,7 @@ const HEAT_PUMP_TIERS = [
 ];
 
 // The price options one set of answers shows. Prices come only from mini-split-pricing.js and
-// HEAT_PUMP_PRICES; an unknown zone count shows the existing "from $5,000" starting point.
+// HEAT_PUMP_PRICES; an unknown zone count shows the single-zone starting point.
 export const estimateOptions = (calculatorType, answers = {}) => {
   if (calculatorType === "heat_pump") return HEAT_PUMP_TIERS.map((tier) => ({ ...tier, range: HEAT_PUMP_PRICES[tier.id], selectable: true }));
   const ranges = getPriceRanges(answers.zones);
@@ -507,7 +509,7 @@ if (root?.dataset.systemType === "heat_pump") {
     const ranges = getPriceRanges(state.answers.zones);
     readyCopy.textContent = ranges
       ? `Typical installed price ranges for a ${zoneLabels[state.answers.zones]} mini-split system.`
-      : "Complete mini-split systems start around $5,000. We’ll help you choose the right number of zones at a free on-site assessment.";
+      : `Complete mini-split systems start around ${MINI_SPLIT_PRICE_RANGES["1"].good.match(/\$[\d,]+/)[0]}. We’ll help you choose the right number of zones at a free on-site assessment.`;
     const params = view.show();
     quiz.hidden = true;
     root.querySelector("[data-progress-wrap]").hidden = true;

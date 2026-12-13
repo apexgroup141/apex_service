@@ -40,15 +40,16 @@ test("the AC page has no placeholder and no unapproved price", () => {
 test("approved starting prices and the service area appear in each landing page hero", () => {
   const heroOf = (file) => read(file).match(/<section class="[^"]*hero[^"]*"[\s\S]*?<\/section>/)?.[0] || "";
   const area = "Serving homeowners in Tacoma, Olympia, Seattle and across Pierce, King &amp; Thurston counties.";
-  assert.match(heroOf("services/heat-pumps.html"), /Heat Pumps From \$7,500/);
-  assert.match(heroOf("services/mini-splits.html"), /Mini Splits From \$5,000 Installed/);
+  // Starting prices come from service-pricing.js (the worker re-renders the data-price-key text).
+  assert.match(heroOf("services/heat-pumps.html"), /Heat Pumps <span data-price-key="heat_pump.min">From \$6,500<\/span>/);
+  assert.match(heroOf("services/mini-splits.html"), /Mini Splits <span data-price-key="mini_split.min">From \$4,000<\/span> Installed/);
   assert.match(heroOf("services/furnaces.html"), /Gas Furnace Replacement From \$2,500/);
   for (const file of ["services/heat-pumps.html", "services/mini-splits.html", "services/furnaces.html", "services/air-conditioning.html"]) {
     assert.ok(heroOf(file).includes(area), file);
   }
   assert.match(heroOf("services/mini-splits.html"), /<h1[^>]*>Ductless Mini-Split Installation<\/h1>/);
   assert.match(heroOf("services/mini-splits.html"), /Prefer an on-site visit\? <a href="\/get-estimate\?service=Mini-split%20installation">Get Free Estimate<\/a>/);
-  assert.match(heroOf("services/mini-splits.html"), /Installed from \$5,000/);
+  assert.match(heroOf("services/mini-splits.html"), /Installed from <span data-price-key="mini_split.min" data-price-format="amount">\$4,000<\/span>/);
   assert.doesNotMatch(heroOf("services/mini-splits.html"), /class="button primary heat-pump-hero-estimate"/);
   assert.match(heroOf("services/mini-splits.html"), /See My Options &amp; Pricing/);
 });

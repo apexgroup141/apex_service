@@ -5,17 +5,17 @@ import { formatInstantEstimateMessage } from "../worker.js";
 import worker from "../worker.js";
 
 test("returns the published Good Better Best ranges for every zone branch", () => {
-  assert.deepEqual(getPriceRanges("1"), { good: "$5,000–$6,000", better: "$6,000–$7,000", best: "$7,000+" });
-  assert.deepEqual(getPriceRanges("2"), { good: "$6,500–$8,000", better: "$8,000–$9,500", best: "$9,500–$11,000" });
-  assert.deepEqual(getPriceRanges("3"), { good: "$8,000–$9,500", better: "$9,500–$11,000", best: "$11,000–$13,000" });
-  assert.deepEqual(getPriceRanges("4_plus"), { good: "From $11,000", better: "From $13,000", best: "From $15,000" });
+  assert.deepEqual(getPriceRanges("1"), { good: "$4,000–$6,000", better: "$6,000–$7,000", best: "$7,000+" });
+  assert.deepEqual(getPriceRanges("2"), { good: "$6,000–$8,000", better: "$8,000–$9,500", best: "$9,500–$11,000" });
+  assert.deepEqual(getPriceRanges("3"), { good: "$7,500–$9,500", better: "$9,500–$11,000", best: "$11,000–$13,000" });
+  assert.deepEqual(getPriceRanges("4_plus"), { good: "From $10,000", better: "From $13,000", best: "From $15,000" });
   assert.equal(getPriceRanges("not_sure"), null);
 });
 
 test("returns the approved heat-pump tier ranges and no fabricated unsure range", () => {
-  assert.equal(HEAT_PUMP_PRICES.essential, "$7,500–$13,000");
-  assert.equal(HEAT_PUMP_PRICES.comfort, "$9,000–$16,000");
-  assert.equal(HEAT_PUMP_PRICES.premium, "$11,000–$20,000");
+  assert.equal(HEAT_PUMP_PRICES.essential, "$6,500–$13,000");
+  assert.equal(HEAT_PUMP_PRICES.comfort, "$8,000–$16,000");
+  assert.equal(HEAT_PUMP_PRICES.premium, "$10,000–$20,000");
   assert.equal(HEAT_PUMP_PRICES.not_sure, undefined);
 });
 
@@ -39,7 +39,7 @@ test("formats a readable Telegram message for an instant estimate lead", () => {
   assert.match(message, /New Mini-Split Instant Estimate Lead/);
   assert.match(message, /Project type:<\/b> New installation/);
   assert.match(message, /New installation/);
-  assert.match(message, /Good:<\/b> \$6,500–\$8,000/);
+  assert.match(message, /Good:<\/b> \$6,000–\$8,000/);
   assert.match(message, /Selected option:<\/b> Better/);
   assert.match(message, /First Name:<\/b> John/);
   assert.match(message, /ZIP Code:<\/b> 98402/);
@@ -162,7 +162,7 @@ test("accepts a heat-pump branch lead through the shared API without fabricating
     assert.match(messages[0].text, /New HEAT PUMP LEAD/);
     assert.match(messages[0].text, /Ductwork:<\/b> Yes/);
     assert.match(messages[0].text, /Price range:<\/b> To be determined after assessment/);
-    assert.doesNotMatch(messages[0].text, /\$7,500|\$9,000|\$11,000/);
+    assert.doesNotMatch(messages[0].text, /\$6,500|\$8,000|\$10,000/);
   } finally {
     globalThis.fetch = originalFetch;
   }

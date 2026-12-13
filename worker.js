@@ -4,6 +4,7 @@ import {
 } from "./google-business-reviews.js";
 import { MINI_SPLIT_PRICE_RANGES } from "./mini-split-pricing.js";
 import { applyLandingVariant, resolveLandingVariant } from "./landing-variants.js";
+import { renderServicePricing } from "./service-pricing.js";
 import {
   cleanSubmissionId,
   describeAttribution,
@@ -780,7 +781,8 @@ const renderReviewsPage = async (request, env, options = {}) => {
 
   const cache = await loadGoogleReviewsCache(env);
   const variant = resolveLandingVariant(new URL(request.url));
-  const html = applyLandingVariant(injectGoogleReviewsIntoHtml(await assetResponse.text(), cache, options), variant);
+  // Starting prices, payment examples and schema lowPrice come from service-pricing.js.
+  const html = renderServicePricing(applyLandingVariant(injectGoogleReviewsIntoHtml(await assetResponse.text(), cache, options), variant));
   const headers = new Headers(assetResponse.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
   // A personalized page is never stored in shared caches; the canonical URL stays the plain page.
