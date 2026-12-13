@@ -22,6 +22,7 @@ const filesToCopy = [
   "instant-estimate",
   "instant-estimate.js",
   "mini-split-pricing.js",
+  "financing.js",
   "blog.html",
   "blog",
   "get-estimate.html",

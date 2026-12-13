@@ -64,21 +64,22 @@ test("ad landing heroes lead with the included 10-year labor warranty and explai
   }
 });
 
-test("both instant estimates show the price range only after a phone number or email is sent", () => {
+test("both instant estimates show the price range first and the estimate form under it", () => {
   for (const file of ["instant-estimate/heat-pump.html", "instant-estimate/mini-split.html"]) {
     const page = read(file);
     const results = page.indexOf("data-results");
     const contact = page.indexOf("data-contact");
     assert.ok(results > 0 && contact > results, file);
-    assert.ok(contact < page.indexOf("instant-disclaimer", results), `${file}: the form comes right after the questions`);
+    assert.ok(contact > page.indexOf("data-result-cards", results), `${file}: the form comes after the price cards`);
+    assert.ok(contact > page.indexOf("instant-disclaimer", results), `${file}: the form comes after the planning disclaimer`);
     assert.match(page, /Range Is Ready/);
-    assert.match(page, /Show My Price Range/);
+    assert.match(page, /Request My Free Estimate/);
+    assert.doesNotMatch(page, /Show My Price Range|Leave a phone number or (an )?email/, file);
     assert.match(page, /<a class="button instant-call-button" href="tel:\+12532821126" data-instant-call>Rather talk\? Call \(253\) 282-1126<\/a>/, file);
     assert.match(page, /<!-- GOOGLE_RATING_BADGE -->/, file);
     assert.match(page, /data-step="2" data-name="timeline"[\s\S]*?value="asap"[\s\S]*?value="1_3_months"[\s\S]*?value="researching"/, `${file}: timeline question comes second`);
     assert.doesNotMatch(page, /rebate/i, file);
     assert.doesNotMatch(page, /name="first_name"[^>]*required/, `${file}: name must stay optional`);
-    assert.doesNotMatch(page, /\$\d{1,2},\d{3}–\$/, `${file}: no price range before contact`);
     assert.doesNotMatch(page, /No contact information is required/, file);
     assert.doesNotMatch(page, /name="phone"[^>]*required/, `${file}: phone must stay optional`);
     assert.doesNotMatch(page, /name="email"[^>]*required/, `${file}: email must stay optional`);
@@ -89,7 +90,7 @@ test("both instant estimates show the price range only after a phone number or e
   assert.equal((quiz.match(/timeline: state\.answers\.timeline/g) || []).length, 2);
   assert.equal((quiz.match(/rememberEstimateResult\("Your /g) || []).length, 2);
   for (const call of quiz.matchAll(/rememberEstimateResult\("Your /g)) {
-    assert.ok(quiz.lastIndexOf('track("generate_lead"', call.index) > quiz.lastIndexOf("ok !== true", call.index));
+    assert.ok(quiz.lastIndexOf("trackAcceptedLead(track, payload,", call.index) > quiz.lastIndexOf("ok !== true", call.index));
   }
   assert.match(read("thank-you.html"), /data-estimate-result hidden/);
   assert.match(read("script.js"), /apex_instant_estimate_result/);

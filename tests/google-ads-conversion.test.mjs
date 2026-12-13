@@ -38,11 +38,13 @@ test("both instant estimates set the marker and redirect after confirmed success
   assert.equal((quizSource.match(/if \(!response\.ok \|\| (?:data|result)\?\.ok !== true\) throw refusal\(leadForm, response, (?:data|result)\);/g) || []).length, 2);
   assert.equal((quizSource.match(/sessionStorage\.setItem\(GOOGLE_ADS_LEAD_PENDING_KEY, payload\.submission_id \|\| "1"\)/g) || []).length, 2);
   assert.equal((quizSource.match(/window\.location\.href = "\/thank-you"/g) || []).length, 2);
-  assert.equal((quizSource.match(/track\("generate_lead"/g) || []).length, 2);
+  // Both calculators report generate_lead through trackAcceptedLead (once per submission id).
+  assert.equal((quizSource.match(/track\("generate_lead"/g) || []).length, 1);
+  assert.equal((quizSource.match(/trackAcceptedLead\(track, payload,/g) || []).length, 2);
 
   for (const markerSet of quizSource.matchAll(/sessionStorage\.setItem\(GOOGLE_ADS_LEAD_PENDING_KEY, payload\.submission_id \|\| "1"\)/g)) {
     const successCheck = quizSource.lastIndexOf("ok !== true", markerSet.index);
-    const generateLead = quizSource.lastIndexOf('track("generate_lead"', markerSet.index);
+    const generateLead = quizSource.lastIndexOf("trackAcceptedLead(track, payload,", markerSet.index);
     const redirect = quizSource.indexOf('window.location.href = "/thank-you"', markerSet.index);
     assert.ok(successCheck >= 0 && generateLead > successCheck && generateLead < markerSet.index && redirect > markerSet.index);
   }
@@ -53,7 +55,7 @@ test("both instant estimates set the marker and redirect after confirmed success
 
 test("failed and validation paths cannot set a marker or fire an Ads conversion", () => {
   assert.doesNotMatch(classicSource, /catch[\s\S]{0,300}sessionStorage\.setItem/);
-  assert.doesNotMatch(quizSource, /catch[\s\S]{0,300}sessionStorage\.setItem/);
+  assert.doesNotMatch(quizSource, /catch[\s\S]{0,300}sessionStorage\.setItem\(GOOGLE_ADS_LEAD_PENDING_KEY/);
   assert.doesNotMatch(quizSource, /reportValidity\(\)[\s\S]{0,300}sessionStorage\.setItem/);
   assert.doesNotMatch(quizSource, /track\("conversion"/);
 });

@@ -29,16 +29,44 @@
         <div class="instant-step-actions"><button class="button secondary" type="button" data-back hidden>Back</button><button class="button primary" type="button" data-continue hidden>Continue</button></div>
       </form>
       <section class="instant-results" data-results hidden aria-labelledby="instant-results-title">
-        <section class="instant-contact" data-contact aria-labelledby="instant-results-title">
-          <div>
+          <div class="instant-results-heading">
             <p class="eyebrow">Your planning range</p>
-            <h2 id="instant-results-title">Your Heat Pump Range Is Ready</h2>
-            <p class="instant-ready-copy" data-heat-pump-result-copy>Leave a phone number or email to see your planning range.</p>
-            <p>One is enough. Your range appears on the next screen, and we can follow up with an exact written quote.</p>
+            <h2 id="instant-results-title" tabindex="-1">Your Heat Pump Range Is Ready</h2>
+            <p class="instant-ready-copy" data-heat-pump-result-copy></p>
             <div class="limited-offer limited-offer-compact" data-offer-ends="2027-02-01"><p><strong>Winter offer: $500 off</strong> a new heat pump installation when you sign your Apex estimate by January 31, 2027.</p><small>One discount per home, taken off your written estimate. Cannot be combined with other offers.</small></div>
-            <!-- GOOGLE_RATING_BADGE -->
           </div>
-          <form data-instant-lead data-endpoint="/api/lead">
+          <fieldset class="instant-term-picker" data-term-picker>
+            <legend>Explore Monthly Payment Options</legend>
+            <div class="instant-term-options">
+              <label><input type="radio" name="financing_term" value="36" /><span>36 months</span></label>
+              <label><input type="radio" name="financing_term" value="60" /><span>60 months</span></label>
+              <label><input type="radio" name="financing_term" value="84" checked /><span>84 months</span></label>
+            </div>
+          </fieldset>
+          <p class="instant-financing-basis" data-financing-basis>Example payments use <strong><span data-financing-apr>8.94</span>% APR, $0 down, no origination fee</strong> and <strong><span data-financing-term>84</span> monthly payments</strong>. Not a credit offer: your rate and terms depend on the lender and credit approval.</p>
+          <div class="instant-tier-grid instant-result-grid" data-result-cards></div>
+          <div class="instant-financing-note" data-financing-note>
+            <p>Estimated monthly payments are for illustrative purposes only, based on an assumed <span data-financing-apr>8.94</span>% APR, the selected repayment term, $0 down, and no origination fees. Actual rates, terms, fees, loan amounts, and monthly payments depend on the lender and are subject to credit approval. Acorn Finance is not a lender.</p>
+            <details class="instant-financing-terms">
+              <summary>Financing details &amp; what’s included</summary>
+              <p><strong>What the price includes.</strong> Each range is for an installed central heat pump system: equipment, removal of existing equipment when applicable, refrigerant line and electrical connections, startup and commissioning, thermostat setup and a 10-year labor warranty. Ductwork changes, electrical upgrades and permits are confirmed in your written estimate.</p>
+              <p><strong>What the monthly example finances.</strong> The full installed price at the low and high end of each range, with $0 down and no origination fee. Example: $10,000 at an <span data-financing-apr>8.94</span>% annual percentage rate (APR) for <span data-financing-example-months>84</span> monthly payments is about <span data-financing-example-payment>$161</span> per month.</p>
+              <p><strong>Your actual terms.</strong> Some lenders charge an origination fee, which raises the APR and the payment. Checking your options through Acorn Finance does not affect your credit score. Your actual rate, term, fees and payment depend on the lender and your credit, and all financing is subject to credit approval. This example is not a credit offer. Apex Service Group does not lend money or make credit decisions.</p>
+            </details>
+          </div>
+          <div class="instant-financing-cta">
+            <p>Compare financing offers from multiple lenders through Acorn Finance. Checking your options won't impact your credit score.</p>
+            <a class="button secondary" href="https://www.acornfinance.com/pre-qualify/?d=UK5SN&amp;utm_medium=web_pre_qual_banner" target="_blank" rel="noopener noreferrer" data-financing-link>Check Financing Offers<span class="visually-hidden"> (opens in a new tab)</span></a>
+          </div>
+          <div class="instant-disclaimer"><p><strong>This is a planning range, not a final quote.</strong> System size, indoor equipment, ductwork, electrical requirements and installation conditions affect final pricing.</p></div>
+          <section class="instant-contact" data-contact aria-labelledby="instant-contact-title">
+            <div>
+              <p class="eyebrow">Free on-site assessment</p>
+              <h2 id="instant-contact-title">Get Your Exact Written Estimate</h2>
+              <p>Schedule a free on-site assessment to confirm your installation requirements and receive a personalized written estimate. No obligation.</p>
+              <!-- GOOGLE_RATING_BADGE -->
+            </div>
+            <form data-instant-lead data-endpoint="/api/lead">
             <div class="instant-contact-grid">
               <label>Phone Number <span class="phone-input"><span class="phone-prefix">+1</span><input name="phone" type="tel" autocomplete="tel-national" inputmode="tel" data-instant-phone /></span><span class="instant-field-error" data-phone-error aria-live="polite"></span></label>
               <label>Email Address <input name="email" type="email" autocomplete="email" inputmode="email" data-instant-email /><span class="instant-field-error" data-email-error aria-live="polite"></span></label>
@@ -48,15 +76,14 @@
             <label class="form-honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off" /></label>
             <p class="instant-field-error" data-contact-method-error aria-live="polite"></p>
             <p class="form-status" data-instant-status aria-live="polite"></p>
-            <button class="button primary" type="submit">Show My Price Range</button>
+            <button class="button primary" type="submit">Request My Free Estimate</button>
             <a class="button instant-call-button" href="tel:+12532821126" data-instant-call>Rather talk? Call (253) 282-1126</a>
             <p class="instant-privacy-note">🔒 We don’t sell your contact information. We typically respond within 10 minutes during business hours.</p>
             <div class="instant-contact-trust" aria-label="Service credentials"><p><span aria-hidden="true">✓</span>Free &amp; No Obligation</p><p><span aria-hidden="true">✓</span>Bonded &amp; Insured</p><p><span aria-hidden="true">✓</span>Washington Contractor License · APEXSSG746LJ</p></div>
           </form>
+          </section>
+          <button type="button" class="instant-edit-answers" data-edit-answers>← Change my answers</button>
         </section>
-        <div class="instant-disclaimer"><p><strong>This is a planning range, not a final quote.</strong> System size, indoor equipment, ductwork, electrical requirements and installation conditions affect final pricing.</p></div>
-        <button type="button" class="instant-edit-answers" data-edit-answers>← Change my answers</button>
-      </section>
     </section>
   </main>
   <footer class="site-footer"><div><strong>Apex Service Group LLC</strong><span>Licensed HVAC installation, repair and maintenance. License APEXSSG746LJ.</span></div><a href="/services/heat-pumps">Heat Pump Installation</a></footer>

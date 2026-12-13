@@ -177,6 +177,7 @@ export const formatInstantEstimateMessage = (lead, request) => {
     isHeatPump ? "" : `<b>Best:</b> ${escapeHtml(ranges?.best || "Planning level — zones to be confirmed")}`,
     "",
     `<b>Selected option:</b> ${escapeHtml(labelEstimateValue(estimate.selectedTier))}`,
+    estimate.shownSummary ? `<b>Shown on screen:</b> ${escapeHtml(estimate.shownSummary)}` : "",
     "",
     `<b>First Name:</b> ${escapeHtml(lead.name)}`,
     ...contactLines,
@@ -452,7 +453,9 @@ const handleLead = async (request, env) => {
           .filter(Boolean)
           .slice(0, 2),
         selectedTier: clean(lead.selected_tier, 80) || "not_sure",
-        priceRange: clean(lead.price_range, 80)
+        priceRange: clean(lead.price_range, 80),
+        // Every range and monthly example the calculator showed (instant-estimate.js estimateSummary).
+        shownSummary: clean(lead.estimate_summary, 400)
       }
     : null;
 
@@ -466,8 +469,9 @@ const handleLead = async (request, env) => {
         `Zones: ${labelEstimateValue(estimate.zones)}`,
         `Priorities: ${estimate.priorities.map(labelEstimateValue).join(", ")}`,
         `Selected option: ${labelEstimateValue(estimate.selectedTier)}`,
+        estimate.shownSummary ? `Shown: ${estimate.shownSummary}` : "",
         `Preferred contact: ${preferredContactMethods.map((value) => value === "phone" ? "Phone" : "Email").join(" and ")}`
-      ].join(" | ")
+      ].filter(Boolean).join(" | ")
     : urgent ? `URGENT: no heat right now.${message ? ` ${message}` : ""}` : message;
   const submittedPhone = isInstantEstimate && !preferredContactMethods.includes("phone") ? "" : phone;
   const submittedEmail = isInstantEstimate && !preferredContactMethods.includes("email") ? "" : email;
