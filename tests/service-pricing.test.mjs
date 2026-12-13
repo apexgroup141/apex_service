@@ -71,15 +71,20 @@ test("payments on: each card gets the payment, the block gets the conditions", (
   assert.match(mini, /data-payment-headline="mini_split.single_zone">Est\. \$65\/mo with Financing\*</);
 });
 
-test("payments off (the default until Acorn approves): no payment amounts anywhere on the pages", () => {
-  assert.equal(FINANCING_CONFIG.showServicePagePayments, false);
-  assert.equal(servicePaymentsEnabled(), false);
+test("payments are published on the service pages (owner approved 13.12.2026)", () => {
+  assert.equal(FINANCING_CONFIG.showServicePagePayments, true);
+  assert.equal(servicePaymentsEnabled(), true);
+  assert.match(renderServicePricing(read(pages.mini_split), winter), /data-monthly-payment="65">Est\. <strong>\$65\/mo<\/strong>/);
+});
+
+test("payments off: no payment amounts anywhere on the pages", () => {
+  assert.equal(servicePaymentsEnabled(paymentsOff), false);
   assert.equal(servicePaymentsEnabled({ ...paymentsOn, showMonthlyPayments: false }), false, "the calculator switch turns service pages off too");
   for (const file of [...Object.values(pages), "index.html"]) {
-    const html = renderServicePricing(read(file), winter);
+    const html = renderServicePricing(read(file), winter, paymentsOff);
     assert.doesNotMatch(html, /\$\d+\/mo|SERVICE_PAYMENT|SERVICE_FINANCING_NOTE|service-financing-note/, file);
   }
-  assert.match(renderServicePricing(read(pages.mini_split), winter), /data-payment-headline="mini_split.single_zone">Flexible Monthly Payments</);
+  assert.match(renderServicePricing(read(pages.mini_split), winter, paymentsOff), /data-payment-headline="mini_split.single_zone">Flexible Monthly Payments</);
 });
 
 test("schema lowPrice follows the lowest visible starting price", () => {
