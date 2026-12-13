@@ -361,6 +361,89 @@ const trackEvent = (eventName, eventData = {}, callback = null, callbackTimeout 
   }
 };
 
+// Meta Pixel + Conversions API (meta-events.js). The pixel (loaded in <head> on the live site
+// only) and the worker get the same event_name and event_id, so Meta counts each event once.
+// Nothing is sent after Global Privacy Control or the "do not share" choice on /privacy.
+// Lead is never sent from here: the worker reports it after the server accepted the lead, and
+// the thank-you page gives the pixel the same event_id.
+const metaLeadSentKey = "apex_meta_lead_sent";
+window.apexMeta = {
+  track(eventName, customData = {}) {
+    if (window.apexAdsOptOut) return;
+    const eventId = `${eventName.toLowerCase()}_${newSubmissionId()}`.replace(/[^A-Za-z0-9_-]/g, "");
+    try {
+      if (typeof window.fbq === "function") window.fbq("track", eventName, customData, { eventID: eventId });
+    } catch {
+      // The pixel is optional.
+    }
+    // The worker drops this outside the live site unless META_TEST_EVENT_CODE is set.
+    window.fetch("/api/meta-event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_name: eventName,
+        event_id: eventId,
+        event_source_url: `${window.location.origin}${window.location.pathname}`,
+        ...(customData.contact_method ? { contact_method: customData.contact_method } : {})
+      }),
+      keepalive: true
+    }).catch(() => {});
+  },
+  // Browser copy of the server's Lead, after the server accepted the lead: same event_id (the
+  // submission id), once per tab.
+  leadConfirmed(submissionId) {
+    try {
+      if (!submissionId || submissionId === "1" || window.apexAdsOptOut || typeof window.fbq !== "function") return;
+      if (window.sessionStorage.getItem(metaLeadSentKey) === submissionId) return;
+      window.fbq("track", "Lead", {}, { eventID: submissionId });
+      window.sessionStorage.setItem(metaLeadSentKey, submissionId);
+    } catch {
+      // Measurement is optional.
+    }
+  }
+};
+
+// ViewContent: service pages, their ad landing pages and the price calculators, once per page view.
+if (window.apexMetaViewContent) window.apexMeta.track("ViewContent", window.apexMetaViewContent);
+
+// Contact: a tap on a phone, email or text link. Not a lead. One listener for the whole page
+// (links added later count too); a double tap within 3 seconds counts once.
+let lastMetaContact = { href: "", at: 0 };
+document.addEventListener("click", (event) => {
+  const link = event.target instanceof Element ? event.target.closest('a[href^="tel:"], a[href^="mailto:"], a[href^="sms:"]') : null;
+  if (!link) return;
+  const href = link.getAttribute("href") || "";
+  const now = Date.now();
+  if (lastMetaContact.href === href && now - lastMetaContact.at < 3000) return;
+  lastMetaContact = { href, at: now };
+  const method = href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "email" : "sms";
+  window.apexMeta.track("Contact", { contact_method: method });
+}, true);
+
+// /privacy: "Do not share my activity with Meta for advertising" (and undo).
+document.querySelectorAll("[data-ads-choice]").forEach((button) => {
+  const status = document.querySelector("[data-ads-choice-status]");
+  const show = () => {
+    if (!status) return;
+    const gpc = navigator.globalPrivacyControl === true;
+    const optedOut = /(?:^|;\s*)apex_ads_optout=1(?:;|$)/.test(document.cookie);
+    status.textContent = gpc
+      ? "Your browser sends Global Privacy Control, so this site does not share your activity with Meta."
+      : optedOut
+        ? "Done: this site does not share your activity on this browser with Meta."
+        : "This site currently shares page views, phone/email taps and form confirmations with Meta, as described above.";
+  };
+  show();
+  button.addEventListener("click", () => {
+    const optOut = button.dataset.adsChoice === "opt-out";
+    document.cookie = optOut
+      ? "apex_ads_optout=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure"
+      : "apex_ads_optout=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+    window.apexAdsOptOut = optOut || navigator.globalPrivacyControl === true;
+    show();
+  });
+});
+
 // Spam protection shared by every lead form: Cloudflare Turnstile in its invisible mode
 // (it shows a checkbox only when Cloudflare needs one), the hidden honeypot field and the
 // time the form took. The script loads on the first touch of a form, never on page load.
@@ -537,6 +620,15 @@ window.apexLeadGuard = (() => {
 })();
 
 if (window.location.pathname === "/thank-you" || window.location.pathname === "/thank-you.html") {
+  // Meta Lead (browser copy): the worker already sent it to the Conversions API when it accepted
+  // the lead, with the submission id as event_id. Same id here, once per tab, so a reload or a
+  // second copy never counts twice. A held (possible spam) lead never reaches this page.
+  try {
+    window.apexMeta.leadConfirmed(window.sessionStorage.getItem(googleAdsLeadPendingKey));
+  } catch {
+    // Measurement is optional; the confirmation page works without it.
+  }
+
   // OpenAI Ads: one lead_created per lead the server accepted, read from the same marker as the
   // Google conversion below. The submission id is the event_id, so OpenAI drops repeats, and the
   // per-tab note stops a reload from sending it again. No contact details are sent.

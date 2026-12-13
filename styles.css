@@ -4478,3 +4478,16 @@ h3 {
   .service-pricing-actions .button { width: 100%; }
   .service-pricing-actions .text-link { padding: 8px 0; }
 }
+
+/* Privacy policy: the "do not share with Meta" choice (privacy.html). */
+.privacy-choice { margin: 6px 0 34px; padding: clamp(20px, 3vw, 28px); border: 1px solid rgba(9, 101, 216, 0.22); border-radius: 10px; background: var(--ice); }
+.blog-article-body .privacy-choice-title { margin: 0 0 14px; color: var(--ink); font-weight: 800; line-height: 1.4; }
+.privacy-choice-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.privacy-choice .button.secondary { border-color: rgba(6, 31, 73, 0.18); background: var(--white); color: var(--ink); }
+.privacy-choice .button.secondary:hover { border-color: var(--blue); color: var(--blue); }
+.blog-article-body .privacy-choice-status { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.blog-article-body .privacy-choice-status:empty { display: none; }
+@media (max-width: 560px) {
+  .privacy-choice-actions { flex-direction: column; }
+  .privacy-choice-actions .button { width: 100%; }
+}

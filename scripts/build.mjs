@@ -8,6 +8,7 @@ import {
   shouldRenderFooterSocialLinks,
   shouldRenderMobileCtaBar
 } from "./site-navigation.mjs";
+import { renderMetaPixelSnippet, renderPrivacyLink } from "./meta-pixel.mjs";
 
 const root = process.cwd();
 const dist = path.join(root, "dist");
@@ -39,6 +40,7 @@ const filesToCopy = [
   "sitemap.xml",
   "styles.css",
   "thank-you.html",
+  "privacy.html",
   "yard.html",
   "yard.js"
 ];
@@ -107,6 +109,8 @@ const openAiPixelSnippet = `<!-- OpenAI Ads pixel -->
 </script>
 <!-- End OpenAI Ads pixel -->`;
 
+const metaPixelSnippet = (route) => renderMetaPixelSnippet(route, liveSiteTest);
+
 fs.rmSync(dist, { force: true, recursive: true });
 fs.mkdirSync(path.join(dist, "server"), { recursive: true });
 
@@ -147,6 +151,25 @@ function injectOpenAiPixelIntoHtml(filePath) {
   if (html.includes(`pixelId: "${openAiPixelId}"`)) return;
   // Near the top of <head>, as OpenAI asks, so the click reference is saved before anything else loads.
   html = html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n    ${openAiPixelSnippet}`);
+  fs.writeFileSync(filePath, html);
+}
+
+function injectMetaPixelIntoHtml(filePath) {
+  if (path.basename(filePath) === "admin.html") return;
+  let html = fs.readFileSync(filePath, "utf8");
+  if (html.includes("<!-- Meta Pixel -->")) return;
+  const route = pathForHtmlFile(path.relative(dist, filePath));
+  html = html.replace(/<\/head>/i, (match) => `    ${metaPixelSnippet(route)}
+  ${match}`);
+  fs.writeFileSync(filePath, html);
+}
+
+// Every public page links to the privacy policy and the "do not share" choice.
+function injectPrivacyLink(filePath) {
+  if (path.basename(filePath) === "admin.html") return;
+  let html = fs.readFileSync(filePath, "utf8");
+  if (html.includes("data-footer-privacy")) return;
+  html = html.replace(/(<footer class="site-footer"><div>[\s\S]*?)<\/div>/i, (match, details) => `${details}${renderPrivacyLink()}</div>`);
   fs.writeFileSync(filePath, html);
 }
 
@@ -246,8 +269,10 @@ for (const filePath of listFiles(dist)) {
     injectServiceDiscoveryLinks(filePath);
     injectMobileCtaBar(filePath);
     injectFooterSocialLinks(filePath);
+    injectPrivacyLink(filePath);
     injectGoogleTagIntoHtml(filePath);
     injectOpenAiPixelIntoHtml(filePath);
+    injectMetaPixelIntoHtml(filePath);
   }
 }
 

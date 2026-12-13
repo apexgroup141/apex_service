@@ -16,7 +16,10 @@
     "GOOGLE_BUSINESS_LOCATION_ID": "2978863217463563301",
     // Public Turnstile site key (widget "apexgroupwa.com", Managed). The secret key is a
     // Wrangler secret (TURNSTILE_SECRET_KEY) and never goes in this file.
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGAjJDxDJ25uRmtT"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGAjJDxDJ25uRmtT",
+    // Meta dataset "Apex Website". The pixel id is public (the browser pixel shows it too).
+    // META_CAPI_ACCESS_TOKEN and META_TEST_EVENT_CODE are Wrangler secrets, never in this file.
+    "META_PIXEL_ID": "1120638784269299"
   },
   "d1_databases": [
     {

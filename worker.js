@@ -28,6 +28,7 @@ import {
   publicGuardConfig,
   verifyTurnstile
 } from "./lead-guard.js";
+import { handleMetaEventRequest, sendLeadEvent } from "./meta-events.js";
 import { YARD_CATEGORIES, YARD_EQUIPMENT, YARD_LEAD_SOURCE, YARD_REDIRECT_URL, YARD_TASKS } from "./yard-lead.js";
 import {
   MAX_QUOTE_FILES,
@@ -397,7 +398,7 @@ const logCallClick = async (env, event, request) => {
   }
 };
 
-const handleLead = async (request, env) => {
+const handleLead = async (request, env, ctx) => {
   if (request.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
   }
@@ -422,7 +423,7 @@ const handleLead = async (request, env) => {
   }
 
   const source = clean(lead.lead_source, 80);
-  if (source === YARD_LEAD_SOURCE) return handleYardLead(lead, request, env);
+  if (source === YARD_LEAD_SOURCE) return handleYardLead(lead, request, env, ctx);
   const isInstantEstimate = source === "mini_split_instant_estimate" || source === "hvac_quiz";
   // The name is optional in the instant estimates, so the lead still gets a readable label.
   const name = clean(lead.name, 120) || (isInstantEstimate ? "Not given" : "");
@@ -509,7 +510,7 @@ const handleLead = async (request, env) => {
     page: clean(request.headers.get("referer") || "", 500),
     submissionId: cleanSubmissionId(lead.submission_id),
     attribution: sanitizeAttribution(lead.attribution)
-  }, request, env, lead);
+  }, request, env, lead, ctx);
 };
 
 // Second-opinion quotes: files for a lead saved in the last 30 minutes, sent once to Telegram.
@@ -563,7 +564,7 @@ const handleQuoteFiles = async (request, env) => {
   return json({ ok: true, sent });
 };
 
-const handleYardLead = async (raw, request, env) => {
+const handleYardLead = async (raw, request, env, ctx) => {
   const { lead, error } = normalizeYardLead(raw);
   if (error) return json({ error }, 400);
   return storeAndNotifyLead({
@@ -578,7 +579,7 @@ const handleYardLead = async (raw, request, env) => {
     page: clean(request.headers.get("referer") || "", 500),
     submissionId: cleanSubmissionId(raw.submission_id),
     attribution: sanitizeAttribution(raw.attribution)
-  }, request, env, raw);
+  }, request, env, raw, ctx);
 };
 
 // A held lead is saved but answered with ok: false, so the page never counts it as a
@@ -628,7 +629,7 @@ const checkLead = async (payload, request, env, raw) => {
 };
 
 // Saves the lead once and sends its Telegram notification (retried by the cron when it fails).
-const storeAndNotifyLead = async (payload, request, env, raw = {}) => {
+const storeAndNotifyLead = async (payload, request, env, raw = {}, ctx = null) => {
   const success = payload.submissionId ? { ok: true, ref: payload.submissionId } : { ok: true };
 
   // A resubmitted form (double click, network retry) must not create a second lead or notification.
@@ -668,6 +669,11 @@ const storeAndNotifyLead = async (payload, request, env, raw = {}) => {
       String(delivery.error?.message || delivery.error)
     );
   }
+
+  // Meta Lead: only here, for a new lead that was saved or delivered and not held. The
+  // submission id is the event_id, the same one the browser pixel gets on the thank-you page
+  // (or the yard-sign page's success message), so Meta counts the lead once.
+  sendLeadEvent(env, request, ctx, { eventId: payload.submissionId, page: payload.page });
 
   return json(success);
 };
@@ -1242,7 +1248,7 @@ export default {
 
     if (url.pathname === "/api/lead") {
       try {
-        return await handleLead(request, env);
+        return await handleLead(request, env, ctx);
       } catch (error) {
         console.error(error);
         return json({ error: "Could not send request" }, 500);
@@ -1255,6 +1261,16 @@ export default {
       } catch (error) {
         console.error(error);
         return json({ error: "Could not send files" }, 500);
+      }
+    }
+
+    // Meta Conversions API copies of the pixel's ViewContent and Contact (never Lead).
+    if (url.pathname === "/api/meta-event") {
+      try {
+        return await handleMetaEventRequest(request, env, ctx);
+      } catch (error) {
+        console.error("Meta event endpoint", error?.message || error);
+        return new Response(null, { status: 204 });
       }
     }
 

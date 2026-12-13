@@ -287,6 +287,7 @@
       state.sent = true;
       const source = trafficSource();
       track("yard_lead_success", { category: state.category, task: state.task, contact_method: contactMethod, traffic_source: source });
+      window.apexMeta?.leadConfirmed(payload.submission_id);
       track("generate_lead", { lead_service: state.category === "other" ? "Other request" : `${CATEGORIES[state.category].label}: ${TASKS[state.task]}`, lead_source: "yard_page", traffic_source: source });
       success.querySelector("[data-yard-success-method]").textContent = contactMethod === "phone" ? "phone" : "email";
       form.hidden = true;
