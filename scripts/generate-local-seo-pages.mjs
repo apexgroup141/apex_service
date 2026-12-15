@@ -732,7 +732,7 @@ function sourceChangeDates() {
       if (line.startsWith("@")) current = line.slice(1);
       else if (line && current && !dates.has(line)) dates.set(line, current);
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
     const status = execFileSync("git", ["status", "--porcelain", "--", "*.html"], { cwd: root, encoding: "utf8" });
     for (const line of status.split("\n")) {
       const file = line.slice(3).trim();
@@ -776,6 +776,8 @@ function sitemapXml(pages) {
     "/projects/hisense-2-zone-mini-split-issaquah",
     "/projects/daycare-mini-split-installation-tenino",
     "/blog",
+    "/blog/hvac-upgrades-before-selling-home",
+    "/blog/furnace-short-cycling",
     "/blog/ductless-mini-split-review",
     "/blog/owner-operated-hvac-company",
     "/blog/mini-split-indoor-unit-placement",
