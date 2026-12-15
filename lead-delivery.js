@@ -333,3 +333,36 @@ export const loadNotificationStats = async (env) => {
     throw error;
   }
 };
+
+// Approximate visitor location from Cloudflare's IP lookup (request.cf). No outside service.
+// On mobile data the city can be a carrier hub, so it is shown as approximate.
+export const requestGeo = (request) => {
+  const cf = request?.cf || {};
+  return {
+    city: text(cf.city, 80) || null,
+    region: text(cf.region, 80) || null,
+    postal: text(cf.postalCode, 20) || null
+  };
+};
+
+export const geoLabel = (geo) => {
+  if (!geo) return "";
+  const place = [geo.city, geo.region].filter(Boolean).join(", ");
+  return [place, geo.postal].filter(Boolean).join(" ");
+};
+
+// Best effort: fills geo_city/geo_region/geo_postal on a saved row. Does nothing before
+// migration 0006 is applied, so saving a lead or a call click never fails because of it.
+export const saveRowGeo = async (env, table, id, geo) => {
+  if (!env?.DB || !id || !geo || !(geo.city || geo.region || geo.postal)) return false;
+  if (table !== "leads" && table !== "call_clicks") return false;
+  try {
+    await env.DB.prepare(`UPDATE ${table} SET geo_city = ?, geo_region = ?, geo_postal = ? WHERE id = ?`)
+      .bind(geo.city, geo.region, geo.postal, id)
+      .run();
+    return true;
+  } catch (error) {
+    if (!isMissingColumnError(error)) console.error(`Could not save ${table} geo`, error);
+    return false;
+  }
+};

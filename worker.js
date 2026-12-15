@@ -9,14 +9,17 @@ import {
   cleanSubmissionId,
   describeAttribution,
   findLeadBySubmissionId,
+  geoLabel,
   insertLead,
   isChatGptAds,
   loadNotificationStats,
   recordNotificationResult,
   releaseHeldLead,
+  requestGeo,
   requeueNotification,
   retryPendingNotifications,
   sanitizeAttribution,
+  saveRowGeo,
   sendTelegramMessage
 } from "./lead-delivery.js";
 import {
@@ -187,6 +190,7 @@ export const formatInstantEstimateMessage = (lead, request) => {
     "",
     `<b>Page:</b> ${escapeHtml(request.headers.get("referer") || "Direct visit")}`,
     ...sourceLine(lead),
+    ...locationLine(request),
     `<b>Submitted:</b> ${escapeHtml(submittedAt)}`
   ].filter((line) => line !== "").join("\n");
 };
@@ -267,8 +271,15 @@ export const formatYardLeadMessage = (lead, request) => {
     "",
     `<b>Page:</b> ${escapeHtml(request.headers.get("referer") || "Direct visit")}`,
     `<b>Source:</b> ${escapeHtml(describeAttribution(lead.attribution) || "No campaign tags (direct visit)")}`,
+    ...locationLine(request),
     `<b>Submitted:</b> ${escapeHtml(submittedAt)}`
   ].filter((line) => line !== null).join("\n");
+};
+
+// Approximate location from Cloudflare's IP lookup; may be a carrier hub on mobile data.
+const locationLine = (request) => {
+  const label = geoLabel(requestGeo(request));
+  return label ? [`<b>Location (approx., by IP):</b> ${escapeHtml(label)}`] : [];
 };
 
 const formatLeadMessage = (lead, request) => {
@@ -299,6 +310,7 @@ const formatLeadMessage = (lead, request) => {
     "",
     `<b>Page:</b> ${escapeHtml(page)}`,
     ...sourceLine(lead),
+    ...locationLine(request),
     `<b>Submitted:</b> ${escapeHtml(submittedAt)}`
   ].join("\n");
 };
@@ -328,6 +340,7 @@ const getRequestMeta = (request) => {
     page: clean(request.headers.get("referer") || "", 500),
     userAgent: clean(request.headers.get("user-agent") || "", 500),
     ip: clean(ip, 80),
+    geo: requestGeo(request),
     createdAt: new Date().toISOString()
   };
 };
@@ -338,7 +351,7 @@ const saveLead = async (env, lead, request, notificationText) => {
   const meta = getRequestMeta(request);
 
   try {
-    return await insertLead(env, {
+    const stored = await insertLead(env, {
       name: lead.name,
       email: lead.email,
       phone: lead.phone,
@@ -353,6 +366,8 @@ const saveLead = async (env, lead, request, notificationText) => {
       attribution: lead.attribution,
       heldReasons: lead.heldReasons || ""
     }, notificationText);
+    if (stored?.id) await saveRowGeo(env, "leads", stored.id, meta.geo);
+    return stored;
   } catch (error) {
     console.error("Could not log lead", error);
     return null;
@@ -380,7 +395,7 @@ const logCallClick = async (env, event, request) => {
   const meta = getRequestMeta(request);
 
   try {
-    await env.DB.prepare(
+    const result = await env.DB.prepare(
       `INSERT INTO call_clicks (phone, label, page, user_agent, ip, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`
     )
@@ -393,6 +408,7 @@ const logCallClick = async (env, event, request) => {
         meta.createdAt
       )
       .run();
+    await saveRowGeo(env, "call_clicks", result?.meta?.last_row_id, meta.geo);
   } catch (error) {
     console.error("Could not log call click", error);
   }

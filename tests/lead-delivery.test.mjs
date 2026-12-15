@@ -8,11 +8,12 @@ import { MAX_NOTIFY_ATTEMPTS, retryPendingNotifications, sanitizeAttribution } f
 const migration = (name) => fs.readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8");
 
 // Minimal D1 binding over an in-memory SQLite database. Like D1, it rejects undefined bind values.
-const createD1 = ({ withDeliveryColumns = true } = {}) => {
+const createD1 = ({ withDeliveryColumns = true, withGeoColumns = false } = {}) => {
   const db = new DatabaseSync(":memory:");
   db.exec(migration("0002_leads_and_call_clicks.sql"));
   db.exec(migration("0003_add_email_to_leads.sql"));
   if (withDeliveryColumns) db.exec(migration("0005_lead_delivery_and_attribution.sql"));
+  if (withGeoColumns) db.exec(migration("0006_visitor_geo.sql"));
 
   const statement = (sql, values = []) => {
     if (values.some((value) => value === undefined)) throw new Error("D1_TYPE_ERROR: undefined bind value");
@@ -374,6 +375,63 @@ test("a request without the urgent box has no urgent line", async () => {
     await postLead({ DB: binding, ...secrets }, genericLead);
     assert.match(tg.calls[0].body.text, /^<b>New Apex HVAC request<\/b>/);
     assert.equal(leads(db)[0].message, "Local delivery test");
+  } finally {
+    tg.restore();
+  }
+});
+
+const withCf = (request, cf) => {
+  Object.defineProperty(request, "cf", { value: cf });
+  return request;
+};
+const olympia = { city: "Olympia", region: "Washington", postalCode: "98501" };
+
+test("a lead and a call click keep Cloudflare's approximate city, region and ZIP", async () => {
+  const { db, binding } = createD1({ withGeoColumns: true });
+  const tg = telegram();
+  try {
+    const env = { DB: binding, ...secrets };
+    const response = await worker.fetch(withCf(new Request("https://apexgroupwa.com/api/lead", {
+      method: "POST",
+      headers: { "content-type": "application/json", referer: "https://apexgroupwa.com/get-estimate" },
+      body: JSON.stringify(genericLead)
+    }), olympia), env);
+    assert.equal(response.status, 200);
+    const [row] = leads(db);
+    assert.deepEqual([row.geo_city, row.geo_region, row.geo_postal], ["Olympia", "Washington", "98501"]);
+    assert.match(tg.calls[0].body.text, /Location \(approx\., by IP\):<\/b> Olympia, Washington 98501/);
+
+    await worker.fetch(withCf(new Request("https://apexgroupwa.com/api/call-click", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ phone: "tel:+12532821126", label: "header", page: "/services/furnaces" })
+    }), olympia), env);
+    const [click] = db.prepare("SELECT * FROM call_clicks").all();
+    assert.deepEqual([click.geo_city, click.geo_region, click.geo_postal], ["Olympia", "Washington", "98501"]);
+  } finally {
+    tg.restore();
+  }
+});
+
+test("without the geo columns a lead and a call click are still saved", async () => {
+  const { db, binding } = createD1();
+  const tg = telegram();
+  try {
+    const env = { DB: binding, ...secrets };
+    const response = await worker.fetch(withCf(new Request("https://apexgroupwa.com/api/lead", {
+      method: "POST",
+      headers: { "content-type": "application/json", referer: "https://apexgroupwa.com/get-estimate" },
+      body: JSON.stringify(genericLead)
+    }), olympia), env);
+    assert.equal(response.status, 200);
+    assert.equal(leads(db).length, 1);
+    assert.equal(leads(db)[0].notify_status, "sent");
+    await worker.fetch(withCf(new Request("https://apexgroupwa.com/api/call-click", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ phone: "tel:+12532821126", label: "header" })
+    }), olympia), env);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM call_clicks").get().n, 1);
   } finally {
     tg.restore();
   }
