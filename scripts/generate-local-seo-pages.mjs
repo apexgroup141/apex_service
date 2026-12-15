@@ -776,6 +776,7 @@ function sitemapXml(pages) {
     "/projects/hisense-2-zone-mini-split-issaquah",
     "/projects/daycare-mini-split-installation-tenino",
     "/blog",
+    "/blog/furnace-wont-turn-on",
     "/blog/hvac-upgrades-before-selling-home",
     "/blog/furnace-short-cycling",
     "/blog/ductless-mini-split-review",
