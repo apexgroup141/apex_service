@@ -315,6 +315,15 @@ const formatLeadMessage = (lead, request) => {
   ].join("\n");
 };
 
+const LEGACY_SERVICE_REDIRECTS = {
+  "/services/heating": "/services/furnaces",
+  "/services/heating.html": "/services/furnaces",
+  "/services/cooling": "/services/air-conditioning",
+  "/services/cooling.html": "/services/air-conditioning",
+  "/services/service": "/services/repair-maintenance",
+  "/services/service.html": "/services/repair-maintenance"
+};
+
 // The owner's Google Business Profile "ask for reviews" link.
 const GOOGLE_REVIEW_URL = "https://g.page/r/CVyYkwHS-HsjEAE/review";
 
@@ -1231,6 +1240,12 @@ export default {
         url.pathname = "/get-estimate";
       }
       return Response.redirect(url.toString(), 301);
+    }
+
+    // Old thin hub pages: send people and search engines to the full service page.
+    const legacyServiceTarget = LEGACY_SERVICE_REDIRECTS[url.pathname.replace(/\/$/, "")];
+    if (legacyServiceTarget) {
+      return Response.redirect(`https://apexgroupwa.com${legacyServiceTarget}${url.search}`, 301);
     }
 
     if (url.pathname.endsWith(".html")) {

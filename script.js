@@ -144,6 +144,10 @@ document.querySelectorAll(".area-list li, .area-group li").forEach((item) => {
 });
 
 const params = new URLSearchParams(window.location.search);
+// Site links put area/service/offer after "#" (one crawlable URL); old ?query links still work.
+new URLSearchParams((window.location.hash || "").slice(1)).forEach((value, key) => {
+  if (!params.has(key)) params.set(key, value);
+});
 const selectedArea = params.get("area");
 const selectedService = params.get("service");
 const estimateServiceAliases = {

@@ -260,6 +260,14 @@ function markSharedServiceHero(filePath) {
   fs.writeFileSync(filePath, html);
 }
 
+// Estimate buttons pass area/service/offer after "#" so search engines see one /get-estimate URL,
+// not hundreds of ?area=...&service=... variants. script.js reads both forms.
+function useHashForEstimateLinks(filePath) {
+  let html = fs.readFileSync(filePath, "utf8");
+  const next = html.replace(/href="\/get-estimate\?/g, 'href="/get-estimate#');
+  if (next !== html) fs.writeFileSync(filePath, next);
+}
+
 for (const filePath of listFiles(dist)) {
   if (path.extname(filePath) === ".html") {
     useOptimizedBrowserIcon(filePath);
@@ -273,6 +281,7 @@ for (const filePath of listFiles(dist)) {
     injectGoogleTagIntoHtml(filePath);
     injectOpenAiPixelIntoHtml(filePath);
     injectMetaPixelIntoHtml(filePath);
+    useHashForEstimateLinks(filePath);
   }
 }
 

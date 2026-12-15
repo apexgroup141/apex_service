@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# Same estimate form with prefilled fields; one URL (/get-estimate) is enough for search.
+Disallow: /get-estimate?
+# Old homepage links with ?area= (now 301 redirects).
+Disallow: /*?area=
 
 Sitemap: https://apexgroupwa.com/sitemap.xml

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const root = process.cwd();
 const baseUrl = "https://apexgroupwa.com";
@@ -720,12 +721,38 @@ function indexHtml(pages) {
 `;
 }
 
+// Last change date (YYYY-MM-DD) of each source file, from git history; files with
+// uncommitted edits count as changed today. Empty when git is not available.
+function sourceChangeDates() {
+  const dates = new Map();
+  try {
+    const log = execFileSync("git", ["log", "--format=@%cs", "--name-only", "--", "*.html"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    let current = "";
+    for (const line of log.split("\n")) {
+      if (line.startsWith("@")) current = line.slice(1);
+      else if (line && current && !dates.has(line)) dates.set(line, current);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const status = execFileSync("git", ["status", "--porcelain", "--", "*.html"], { cwd: root, encoding: "utf8" });
+    for (const line of status.split("\n")) {
+      const file = line.slice(3).trim();
+      if (file) dates.set(file, today);
+    }
+  } catch {
+    return new Map();
+  }
+  return dates;
+}
+
+function routeSourceFile(route) {
+  if (route === "/") return "index.html";
+  const candidates = [`${route.slice(1)}.html`, `${route.slice(1)}/index.html`];
+  return candidates.find((file) => fs.existsSync(path.join(root, file))) || null;
+}
+
 function sitemapXml(pages) {
   const routes = [
     "/",
-    "/services/heating",
-    "/services/cooling",
-    "/services/service",
     "/services/heat-pumps",
     "/services/mini-splits",
     "/services/furnaces",
@@ -838,9 +865,15 @@ function sitemapXml(pages) {
   ];
 
   const uniqueRoutes = [...new Set(routes)];
+  const changed = sourceChangeDates();
+  const entry = (route) => {
+    const file = routeSourceFile(route);
+    const lastmod = file && changed.get(file);
+    return `  <url><loc>${baseUrl}${route}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
+  };
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${uniqueRoutes.map((route) => `  <url><loc>${baseUrl}${route}</loc></url>`).join("\n")}
+${uniqueRoutes.map(entry).join("\n")}
 </urlset>
 `;
 }
