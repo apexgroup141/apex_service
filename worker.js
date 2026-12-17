@@ -32,6 +32,7 @@ import {
   verifyTurnstile
 } from "./lead-guard.js";
 import { handleMetaEventRequest, sendLeadEvent } from "./meta-events.js";
+import { buildGoogleAdsConversionCsv, buildGoogleAdsConversionRows, normalizeLeadOutcome } from "./lead-outcomes.js";
 import { YARD_CATEGORIES, YARD_EQUIPMENT, YARD_LEAD_SOURCE, YARD_REDIRECT_URL, YARD_TASKS } from "./yard-lead.js";
 import {
   MAX_QUOTE_FILES,
@@ -897,9 +898,12 @@ const loadStructuredLeads = async (env, { q, service, from, to, limit, offset, v
   const deliverySelect = hasDelivery
     ? ", notify_status, notify_attempts, notify_last_error, gclid, gbraid, wbraid, utm_source, utm_medium, utm_campaign, lp_variant"
     : "";
+  const outcomeSelect = (await tableHasColumn(env, "leads", "outcome"))
+    ? ", outcome, outcome_estimate_at, outcome_sold_at, outcome_sold_value"
+    : "";
   const totalRow = await first(env.DB.prepare(`SELECT COUNT(*) AS total FROM leads ${whereSql}`), values);
   const rows = await env.DB.prepare(
-    `SELECT id, 'lead' AS source, name, ${emailSelect}, phone, area, service, message, page, user_agent, ip, created_at${deliverySelect}
+    `SELECT id, 'lead' AS source, name, ${emailSelect}, phone, area, service, message, page, user_agent, ip, created_at${deliverySelect}${outcomeSelect}
      FROM leads
      ${whereSql}
      ORDER BY datetime(created_at) DESC
@@ -1172,6 +1176,76 @@ const handleAdminLeads = async (request, env) => {
   });
 };
 
+// Admin: record what happened to a lead (estimate, sold, lost).
+const handleAdminLeadOutcome = async (request, env) => {
+  if (!isAuthorizedAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!env.DB) return json({ error: "Database is not configured" }, 503);
+  if (!(await tableHasColumn(env, "leads", "outcome"))) {
+    return json({ error: "Results are not set up in the database yet." }, 503);
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid request" }, 400);
+  }
+
+  const id = Number(body.id);
+  if (!Number.isInteger(id) || id < 1) return json({ error: "Invalid lead id" }, 400);
+
+  let outcome;
+  try {
+    outcome = normalizeLeadOutcome(body);
+  } catch (error) {
+    return json({ error: error.message }, 400);
+  }
+
+  const result = await env.DB.prepare(
+    `UPDATE leads
+     SET outcome = ?, outcome_estimate_at = ?, outcome_sold_at = ?, outcome_sold_value = ?, outcome_updated_at = ?
+     WHERE id = ?`
+  ).bind(
+    outcome.outcome || null,
+    outcome.estimateAt,
+    outcome.soldAt,
+    outcome.soldValue,
+    new Date().toISOString(),
+    id
+  ).run();
+
+  if (!result.meta?.changes) return json({ error: "Lead not found" }, 404);
+  return json({ ok: true, ...outcome });
+};
+
+// Admin: the file to upload in Google Ads (click IDs, conversion names, times, values only).
+const handleAdminGoogleAdsConversions = async (request, env) => {
+  if (!isAuthorizedAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  if (!env.DB) return json({ error: "Database is not configured" }, 503);
+  if (!(await tableHasColumn(env, "leads", "outcome"))) {
+    return json({ error: "Results are not set up in the database yet." }, 503);
+  }
+
+  const result = await env.DB.prepare(
+    `SELECT id, created_at, gclid, gbraid, outcome, outcome_estimate_at, outcome_sold_at, outcome_sold_value
+     FROM leads
+     WHERE outcome IS NOT NULL AND outcome <> ''
+       AND ((gclid IS NOT NULL AND gclid <> '') OR (gbraid IS NOT NULL AND gbraid <> ''))`
+  ).all();
+
+  const rows = buildGoogleAdsConversionRows(result.results || []);
+  return new Response(buildGoogleAdsConversionCsv(rows), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="google-ads-conversions-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Cache-Control": "no-store",
+      "X-Conversion-Rows": String(rows.length)
+    }
+  });
+};
+
 const handleAdminReleaseLead = async (request, env) => {
   if (!isAuthorizedAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -1327,6 +1401,24 @@ export default {
       } catch (error) {
         console.error(error);
         return json({ error: "Could not load leads" }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/admin/leads/outcome") {
+      try {
+        return await handleAdminLeadOutcome(request, env);
+      } catch (error) {
+        console.error(error);
+        return json({ error: "Could not save the result" }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/admin/google-ads-conversions.csv") {
+      try {
+        return await handleAdminGoogleAdsConversions(request, env);
+      } catch (error) {
+        console.error(error);
+        return json({ error: "Could not build the Google Ads file" }, 500);
       }
     }
 

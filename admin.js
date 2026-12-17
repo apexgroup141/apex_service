@@ -18,6 +18,12 @@ const addClientButton = document.querySelector("[data-add-client]");
 const editor = document.querySelector("[data-admin-editor]");
 const cancelEditorButton = document.querySelector("[data-cancel-editor]");
 const exportButton = document.querySelector("[data-export-csv]");
+const googleAdsFileButton = document.querySelector("[data-google-ads-file]");
+const outcomeEditor = document.querySelector("[data-outcome-editor]");
+const outcomeTitle = document.querySelector("[data-outcome-title]");
+const cancelOutcomeButton = document.querySelector("[data-cancel-outcome]");
+
+const OUTCOME_LABELS = { estimate: "Estimate sent", sold: "Sold", lost: "Lost" };
 
 let leads = [];
 
@@ -97,10 +103,77 @@ const sourceBadge = (lead) => {
   return "";
 };
 
+const isAdClick = (lead) => Boolean(lead.gclid || lead.gbraid || lead.wbraid);
+
+const outcomeBadge = (lead) => {
+  if (lead.source && lead.source !== "lead") return "";
+  const label = OUTCOME_LABELS[lead.outcome];
+  const detail = lead.outcome === "sold"
+    ? [lead.outcome_sold_at, lead.outcome_sold_value ? `$${Number(lead.outcome_sold_value).toLocaleString("en-US")}` : ""].filter(Boolean).join(" · ")
+    : lead.outcome_estimate_at || "";
+  const badge = label
+    ? `<br><span class="admin-badge${lead.outcome === "sold" ? " is-success" : ""}">${escapeHtml(label)}${detail ? ` · ${escapeHtml(detail)}` : ""}</span>`
+    : "";
+  return `${badge} <button type="button" data-edit-outcome>${label ? "Change result" : "Set result"}</button>`;
+};
+
+const showOutcomeEditor = (lead) => {
+  outcomeEditor.hidden = false;
+  outcomeEditor.elements.id.value = lead.id;
+  outcomeEditor.elements.outcome.value = lead.outcome || "";
+  outcomeEditor.elements.estimateAt.value = lead.outcome_estimate_at || "";
+  outcomeEditor.elements.soldAt.value = lead.outcome_sold_at || "";
+  outcomeEditor.elements.soldValue.value = lead.outcome_sold_value ?? "";
+  outcomeTitle.textContent = `Result for ${lead.name || "lead"} (${formatDate(lead.created_at)})${isAdClick(lead) ? " · from Google Ads" : " · not from Google Ads, stays out of the Google Ads file"}`;
+  outcomeEditor.elements.outcome.focus();
+};
+
+const hideOutcomeEditor = () => {
+  outcomeEditor.hidden = true;
+  outcomeEditor.reset();
+};
+
+const saveOutcome = async (event) => {
+  event.preventDefault();
+  const form = outcomeEditor.elements;
+  const response = await fetch("/api/admin/leads/outcome", {
+    method: "POST",
+    headers: adminJsonHeaders(),
+    body: JSON.stringify({
+      id: Number(form.id.value),
+      outcome: form.outcome.value,
+      estimateAt: form.estimateAt.value,
+      soldAt: form.outcome.value === "sold" ? form.soldAt.value : "",
+      soldValue: form.outcome.value === "sold" ? form.soldValue.value : ""
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Could not save the result.");
+  hideOutcomeEditor();
+  await loadLeads();
+  setStatus(status, "Result saved.", "success");
+};
+
+const downloadGoogleAdsFile = async () => {
+  const response = await fetch("/api/admin/google-ads-conversions.csv", { headers: adminHeaders() });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Could not build the Google Ads file.");
+  }
+  const rows = Number(response.headers.get("X-Conversion-Rows") || 0);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `google-ads-conversions-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus(status, rows ? `Google Ads file: ${rows} conversion row(s). Upload it in Google Ads > Goals > Uploads.` : "Google Ads file is empty: no ad leads with a result yet.", rows ? "success" : "");
+};
+
 const leadRow = (lead) => `
   <tr data-id="${escapeHtml(lead.id)}" data-source="${escapeHtml(lead.source || "lead")}">
     <td>${escapeHtml(formatDate(lead.created_at))}</td>
-    <td><strong>${escapeHtml(lead.name)}</strong>${sourceBadge(lead)}${deliveryBadge(lead)}</td>
+    <td><strong>${escapeHtml(lead.name)}</strong>${sourceBadge(lead)}${deliveryBadge(lead)}${outcomeBadge(lead)}</td>
     <td><a href="tel:${escapeHtml(lead.phone)}">${escapeHtml(lead.phone)}</a></td>
     <td><a href="mailto:${escapeHtml(lead.email)}">${escapeHtml(lead.email)}</a></td>
     <td>${escapeHtml(lead.area)}</td>
@@ -298,6 +371,11 @@ tableBody.addEventListener("click", async (event) => {
   const lead = leads.find((item) => String(item.id) === row.dataset.id && String(item.source || "lead") === row.dataset.source);
   if (!lead) return;
 
+  if (event.target.closest("[data-edit-outcome]")) {
+    showOutcomeEditor(lead);
+    return;
+  }
+
   if (event.target.closest("[data-edit-client]")) {
     showEditor(lead);
     return;
@@ -348,6 +426,16 @@ tableBody.addEventListener("click", async (event) => {
 });
 
 exportButton.addEventListener("click", exportCsv);
+
+googleAdsFileButton.addEventListener("click", () => {
+  downloadGoogleAdsFile().catch((error) => setStatus(status, error.message, "error"));
+});
+
+cancelOutcomeButton.addEventListener("click", hideOutcomeEditor);
+
+outcomeEditor.addEventListener("submit", (event) => {
+  saveOutcome(event).catch((error) => setStatus(status, error.message, "error"));
+});
 
 if (getToken()) {
   loadLeads().catch((error) => {

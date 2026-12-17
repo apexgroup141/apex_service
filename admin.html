@@ -101,6 +101,7 @@
           <button class="button primary" type="submit">Search</button>
           <button class="button secondary" type="button" data-add-client>Add client</button>
           <button class="button secondary" type="button" data-export-csv>Export CSV</button>
+          <button class="button secondary" type="button" data-google-ads-file title="Click IDs and results only, for Google Ads > Goals > Uploads">Google Ads file</button>
         </form>
 
         <form class="admin-editor" data-admin-editor hidden>
@@ -141,6 +142,36 @@
           <div class="admin-editor-actions">
             <button class="button primary" type="submit">Save client</button>
             <button class="button secondary" type="button" data-cancel-editor>Cancel</button>
+          </div>
+        </form>
+
+        <form class="admin-editor" data-outcome-editor hidden>
+          <input type="hidden" name="id" />
+          <p class="admin-outcome-title" data-outcome-title></p>
+          <label>
+            Result
+            <select name="outcome">
+              <option value="">No result yet</option>
+              <option value="estimate">Estimate sent</option>
+              <option value="sold">Sold</option>
+              <option value="lost">Lost</option>
+            </select>
+          </label>
+          <label>
+            Estimate date
+            <input name="estimateAt" type="date" />
+          </label>
+          <label>
+            Sold date
+            <input name="soldAt" type="date" />
+          </label>
+          <label>
+            Sold amount, $
+            <input name="soldValue" inputmode="decimal" placeholder="optional, e.g. 2500" />
+          </label>
+          <div class="admin-editor-actions">
+            <button class="button primary" type="submit">Save result</button>
+            <button class="button secondary" type="button" data-cancel-outcome>Cancel</button>
           </div>
         </form>
 
