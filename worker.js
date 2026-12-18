@@ -4,6 +4,7 @@ import {
 } from "./google-business-reviews.js";
 import { MINI_SPLIT_PRICE_RANGES } from "./mini-split-pricing.js";
 import { applyLandingVariant, resolveLandingVariant } from "./landing-variants.js";
+import { applyVentilationVariant, resolveVentilationVariant, ventilationVariantPath } from "./ventilation-variants.js";
 import { renderServicePricing } from "./service-pricing.js";
 import {
   cleanSubmissionId,
@@ -826,6 +827,25 @@ const renderReviewsPage = async (request, env, options = {}) => {
   return new Response(html, { status: assetResponse.status, headers });
 };
 
+// Ventilation pages: ?va=<approved code> swaps the H1 and intro on the server. Without a
+// valid code the regular asset goes out untouched, with its normal caching.
+const renderVentilationPage = async (request, env) => {
+  const variant = resolveVentilationVariant(new URL(request.url));
+  const assetResponse = await env.ASSETS.fetch(request);
+  if (!variant || !assetResponse.ok || !(assetResponse.headers.get("Content-Type") || "").includes("text/html")) {
+    return assetResponse;
+  }
+  const html = applyVentilationVariant(await assetResponse.text(), variant);
+  const headers = new Headers(assetResponse.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  // A variant is never stored in shared caches; the canonical URL stays the plain page.
+  headers.set("Cache-Control", "private, max-age=300");
+  headers.delete("Content-Length");
+  headers.delete("Content-Encoding");
+  headers.delete("ETag");
+  return new Response(html, { status: assetResponse.status, headers });
+};
+
 const handleGoogleReviewsSync = async (request, env) => {
   if (!isAuthorizedAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -1497,6 +1517,10 @@ export default {
     // The instant estimates only use the rating badge.
     if (url.pathname === "/instant-estimate/mini-split" || url.pathname === "/instant-estimate/heat-pump") {
       return renderReviewsPage(request, env);
+    }
+
+    if (ventilationVariantPath(url.pathname)) {
+      return renderVentilationPage(request, env);
     }
 
     return env.ASSETS.fetch(request);
