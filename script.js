@@ -1,8 +1,10 @@
 const header = document.querySelector("[data-header]");
 const nav = document.querySelector("[data-nav]");
 const toggle = document.querySelector("[data-nav-toggle]");
-const submenu = document.querySelector(".has-menu");
-const submenuToggle = document.querySelector("[data-submenu-toggle]");
+// Header dropdowns (Ventilation, About). Each button opens its own menu; only one is open at a time.
+const submenuToggles = [...document.querySelectorAll("[data-submenu-toggle]")];
+// Set while Escape returns focus to a menu button, so that focus does not reopen the menu.
+let returningFocusToSubmenu = false;
 const areaField = document.querySelector('[data-area-field], input[name="city"]');
 const serviceField = document.querySelector('select[name="service"]');
 const serviceRadios = document.querySelectorAll('input[type="radio"][name="service"]');
@@ -64,8 +66,7 @@ const setNavOpen = (isOpen) => {
   backdrop.classList.toggle("is-open", isOpen);
   document.body.classList.toggle("nav-lock", isOpen && window.matchMedia("(max-width: 1320px)").matches);
   if (!isOpen) {
-    nav.querySelectorAll(".is-submenu-open").forEach((item) => item.classList.remove("is-submenu-open"));
-    submenuToggle?.setAttribute("aria-expanded", "false");
+    closeSubmenus();
   }
 };
 
@@ -90,17 +91,34 @@ document.querySelectorAll(".has-menu").forEach((item) => {
   });
 });
 
-const setSubmenuOpen = (isOpen) => {
-  submenu?.classList.toggle("is-submenu-open", isOpen);
-  submenuToggle?.setAttribute("aria-expanded", String(isOpen));
-};
+function setSubmenuOpen(toggleButton, isOpen) {
+  toggleButton.closest(".has-menu")?.classList.toggle("is-submenu-open", isOpen);
+  toggleButton.setAttribute("aria-expanded", String(isOpen));
+}
 
-submenuToggle?.addEventListener("click", () => {
-  setSubmenuOpen(submenuToggle.getAttribute("aria-expanded") !== "true");
-});
+function closeSubmenus(except) {
+  submenuToggles.forEach((toggleButton) => {
+    if (toggleButton !== except) setSubmenuOpen(toggleButton, false);
+  });
+}
 
-submenuToggle?.addEventListener("focus", () => {
-  if (!window.matchMedia("(max-width: 1320px)").matches) setSubmenuOpen(true);
+submenuToggles.forEach((toggleButton) => {
+  toggleButton.addEventListener("click", () => {
+    const isOpen = toggleButton.getAttribute("aria-expanded") !== "true";
+    closeSubmenus(toggleButton);
+    setSubmenuOpen(toggleButton, isOpen);
+  });
+  toggleButton.addEventListener("focus", () => {
+    // Keyboard focus opens the menu on desktop; a mouse click toggles it instead.
+    if (returningFocusToSubmenu || window.matchMedia("(max-width: 1320px)").matches || !toggleButton.matches(":focus-visible")) return;
+    closeSubmenus(toggleButton);
+    setSubmenuOpen(toggleButton, true);
+  });
+  // Leaving the menu with Tab closes it on desktop.
+  toggleButton.closest(".has-menu")?.addEventListener("focusout", (event) => {
+    if (window.matchMedia("(max-width: 1320px)").matches) return;
+    if (!event.currentTarget.contains(event.relatedTarget)) setSubmenuOpen(toggleButton, false);
+  });
 });
 
 nav.addEventListener("click", (event) => {
@@ -113,16 +131,24 @@ backdrop.addEventListener("click", () => {
 });
 
 document.addEventListener("click", (event) => {
-  if (!submenu?.contains(event.target)) setSubmenuOpen(false);
+  submenuToggles.forEach((toggleButton) => {
+    if (!toggleButton.closest(".has-menu")?.contains(event.target)) setSubmenuOpen(toggleButton, false);
+  });
   if (nav.classList.contains("is-open") && !header.contains(event.target)) setNavOpen(false);
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    const wasSubmenuOpen = submenu?.classList.contains("is-submenu-open");
-    setSubmenuOpen(false);
+    const openToggle = submenuToggles.find((toggleButton) => toggleButton.getAttribute("aria-expanded") === "true");
+    if (openToggle) {
+      // Escape closes the open dropdown first and returns focus to its button.
+      setSubmenuOpen(openToggle, false);
+      returningFocusToSubmenu = true;
+      openToggle.focus({ preventScroll: true });
+      returningFocusToSubmenu = false;
+      return;
+    }
     setNavOpen(false);
-    if (wasSubmenuOpen) submenuToggle?.focus();
   }
 });
 
@@ -783,6 +809,95 @@ if (normalizedSelectedService && serviceRadios.length) {
   if (matchingService) matchingService.checked = true;
 }
 
+// Ventilation pages link here with #service=<slug>; the two commercial pages may add intent=plans.
+// Only these known slugs change the form. Any other value leaves the ordinary residential form.
+const ventilationModes = {
+  "Residential Ventilation": {
+    slug: "residential-ventilation",
+    notes: "Which rooms are affected, and when do you notice it?"
+  },
+  "ERV & HRV Installation": {
+    slug: "erv-hrv-installation",
+    eyebrow: "Ventilation estimate",
+    title: "Request a Ventilation Estimate",
+    notes: "Home or business, existing equipment and any model you are considering."
+  },
+  "Commercial Ventilation": {
+    slug: "commercial-ventilation",
+    commercial: true,
+    notes: "Space type, approximate area, peak occupancy and opening date."
+  },
+  "Commercial Ductwork": {
+    slug: "commercial-ductwork",
+    commercial: true,
+    notes: "Ceiling height, scope, plan revision and bid date."
+  }
+};
+const ventilationTypeBySlug = Object.fromEntries(Object.entries(ventilationModes).map(([type, mode]) => [mode.slug, type]));
+// Older ductwork-page link for HRV questions.
+ventilationTypeBySlug["HRV ventilation"] = "ERV & HRV Installation";
+const ventilationRadio = document.querySelector("[data-ventilation-choice]");
+const ventilationSelect = document.querySelector("[data-ventilation-select]");
+
+if (ventilationRadio && ventilationSelect && typeof ventilationSelect.value === "string") {
+  const ventilationTypeField = document.querySelector("[data-ventilation-type]");
+  const estimateTitle = document.querySelector("[data-estimate-title]");
+  const estimateEyebrow = document.querySelector("[data-estimate-eyebrow]");
+  const estimateModeIntro = document.querySelector("[data-estimate-mode-intro]");
+  const urgentChoice = document.querySelector("[data-urgent-choice]");
+  const notesField = document.querySelector("[data-notes-field]");
+  const uploadLabel = document.querySelector("[data-upload-label]");
+  const uploadHint = document.querySelector("[data-upload-hint]");
+  const homeOnly = document.querySelectorAll("[data-home-only]");
+  const commercialOnly = document.querySelectorAll("[data-commercial-only]");
+  const defaults = {
+    title: estimateTitle?.textContent || "",
+    eyebrow: estimateEyebrow?.textContent || "",
+    notes: notesField?.getAttribute("placeholder") || "",
+    uploadLabel: uploadLabel?.textContent || "",
+    uploadHint: uploadHint?.textContent || "",
+    toggle: quoteToggle?.textContent || ""
+  };
+  const plansIntent = params.get("intent") === "plans";
+
+  const renderVentilationMode = () => {
+    const isVentilation = ventilationRadio.checked;
+    const mode = isVentilation ? ventilationModes[ventilationSelect.value] : null;
+    const commercial = Boolean(mode?.commercial);
+    if (ventilationTypeField) ventilationTypeField.hidden = !isVentilation;
+    ventilationSelect.required = isVentilation;
+    if (estimateTitle) estimateTitle.textContent = commercial ? "Request a Project Estimate" : mode?.title || defaults.title;
+    if (estimateEyebrow) estimateEyebrow.textContent = commercial ? "Commercial project estimate" : mode?.eyebrow || defaults.eyebrow;
+    if (estimateModeIntro) {
+      estimateModeIntro.textContent = commercial ? "Tell us about the space, location and timing." : "";
+      estimateModeIntro.hidden = !commercial;
+    }
+    // "No heat right now" belongs to heating requests only.
+    if (urgentChoice) urgentChoice.hidden = isVentilation;
+    if (isVentilation && urgentField) urgentField.checked = false;
+    if (notesField) notesField.setAttribute("placeholder", mode?.notes || defaults.notes);
+    homeOnly.forEach((section) => { section.hidden = commercial; });
+    commercialOnly.forEach((section) => { section.hidden = !commercial; });
+    if (uploadLabel) uploadLabel.textContent = commercial ? "Project plans & photos" : defaults.uploadLabel;
+    if (uploadHint) {
+      uploadHint.textContent = commercial
+        ? "Attach mechanical plans, a floor plan or site photos. Please remove unrelated personal information. PDF, Word, JPG, PNG or HEIC files, up to 5 files, 10 MB each."
+        : defaults.uploadHint;
+    }
+    if (quoteToggle) quoteToggle.textContent = commercial ? "Have project plans or site photos? Attach them" : defaults.toggle;
+    if (commercial && plansIntent) openQuoteUpload();
+  };
+
+  const linkedType = ventilationTypeBySlug[selectedService];
+  if (linkedType) {
+    ventilationRadio.checked = true;
+    ventilationSelect.value = linkedType;
+  }
+  serviceRadios.forEach((radio) => radio.addEventListener("change", renderVentilationMode));
+  ventilationSelect.addEventListener("change", renderVentilationMode);
+  renderVentilationMode();
+}
+
 const leadForm = document.querySelector("[data-lead-form]");
 
 if (leadForm) {
@@ -836,7 +951,12 @@ if (leadForm) {
 
     const quoteFiles = [...(leadForm.querySelector("[data-quote-files]")?.files || [])];
     if (quoteFiles.length > 5 || quoteFiles.some((file) => file.size > 10 * 1024 * 1024)) {
-      setFormStatus("Please attach up to 5 files, 10 MB each. A phone photo of the quote is enough.", "error");
+      setFormStatus("Please attach up to 5 files, 10 MB each. A phone photo is enough.", "error");
+      return;
+    }
+    // Same file types as the server accepts (quote-files.js), so a wrong file is caught before sending.
+    if (quoteFiles.some((file) => !/\.(pdf|docx?|jpe?g|png|webp|gif|heic|heif)$/i.test(file.name) && !/^image\//i.test(file.type))) {
+      setFormStatus("Please attach PDF, Word or image files (JPG, PNG, HEIC).", "error");
       return;
     }
 
@@ -845,6 +965,11 @@ if (leadForm) {
     submitButton.disabled = true;
 
     const payload = Object.fromEntries(new FormData(leadForm).entries());
+    // "Ventilation" is a group: the lead records the exact project type picked under it.
+    if (payload.service === "Ventilation" && ventilationModes[payload.ventilation_type]) {
+      payload.service = payload.ventilation_type;
+    }
+    delete payload.ventilation_type;
     const firstName = String(payload.first_name || "").trim();
     const lastName = String(payload.last_name || "").trim();
     if (firstName || lastName) {
@@ -901,7 +1026,7 @@ if (leadForm) {
       // The lead is already saved; the quote follows it to Telegram. A failed upload
       // still opens the thank-you page, and the owner's message says a quote was attached.
       if (quoteFiles.length && payload.submission_id) {
-        setFormStatus("Uploading your quote...");
+        setFormStatus("Uploading your files...");
         const upload = new FormData();
         upload.append("ref", payload.submission_id);
         quoteFiles.forEach((file) => upload.append("files", file, file.name));

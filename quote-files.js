@@ -28,9 +28,13 @@ export const quoteFileName = (file, index) => {
   return `${base || `quote-${index + 1}`}.${extension}`;
 };
 
+// The commercial ventilation and ductwork pages ask for plans and site photos, not a competitor's quote.
+const PLAN_FILE_SERVICES = new Set(["Commercial Ventilation", "Commercial Ductwork"]);
+export const isPlanFileService = (service) => PLAN_FILE_SERVICES.has(String(service || ""));
+
 // Telegram captions are plain text here (no parse_mode), so nothing needs escaping.
 export const quoteCaption = (lead, index, total) => [
-  `Quote from another company (${index + 1} of ${total})`,
+  `${isPlanFileService(lead.service) ? "Project plans & photos" : "Quote from another company"} (${index + 1} of ${total})`,
   `Lead #${lead.id}: ${lead.name || "No name"}${lead.phone ? `, ${lead.phone}` : ""}`,
   lead.service ? `Service: ${lead.service}` : ""
 ].filter(Boolean).join("\n").slice(0, 1000);

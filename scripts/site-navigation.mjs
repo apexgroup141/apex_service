@@ -8,6 +8,14 @@ const serviceLinks = [
   ["Financing", "/rebates-financing"]
 ];
 
+// Ventilation pages sit in their own menu next to Ductwork (residential duct systems).
+export const ventilationLinks = [
+  ["Commercial Ventilation", "/services/commercial-ventilation"],
+  ["Residential Ventilation", "/services/residential-ventilation"],
+  ["ERV & HRV Installation", "/services/erv-hrv-installation"],
+  ["Commercial Ductwork", "/services/commercial-ductwork"]
+];
+
 const aboutLinks = [
   ["About Apex Service Group", "/about"],
   ["Our Projects", "/projects"],
@@ -22,17 +30,26 @@ const navLink = ([label, href], currentPath, className = "") => {
   return `<a${className ? ` class="${className}"` : ""} href="${href}"${active ? ' aria-current="page"' : ""}>${label}</a>`;
 };
 
+const dropdown = (id, label, links, currentPath) => {
+  const active = links.some(([, href]) => normalizePath(href) === currentPath);
+  const items = links.map(([text, href]) => navLink([text.replace(/&/g, "&amp;"), href], currentPath)).join("");
+  return `<div class="nav-item has-menu${active ? " is-current" : ""}"><button class="nav-trigger" type="button" aria-expanded="false" aria-controls="${id}" data-submenu-toggle>${label}<span class="dropdown-indicator" aria-hidden="true"></span></button><div class="nav-menu" id="${id}">${items}</div></div>`;
+};
+
 export function renderSiteHeader(pathname = "/") {
   const currentPath = normalizePath(pathname);
   const isHome = currentPath === "/";
   const aboutActive = aboutLinks.some(([, href]) => normalizePath(href) === currentPath);
+  const serviceNav = serviceLinks
+    .map((link) => navLink(link, currentPath) + (link[1] === "/services/ductwork" ? dropdown("ventilation-menu", "Ventilation", ventilationLinks, currentPath) : ""))
+    .join("");
 
   return `<header class="site-header${isHome ? "" : " header-solid"}" data-header>
     <div class="site-header-shell">
       <a class="brand" href="/" aria-label="Apex Service Group home"><img class="brand-symbol" src="/assets/apex-icon-header-84.webp" width="84" height="84" alt="" aria-hidden="true" /><span class="brand-text"><strong>APEX</strong><small>Service Group LLC</small></span></a>
       <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav" data-nav-toggle><span></span><span></span><span></span></button>
       <nav class="site-nav" id="site-nav" aria-label="Primary navigation" data-nav>
-        <div class="nav-service-links">${serviceLinks.map((link) => navLink(link, currentPath)).join("")}</div>
+        <div class="nav-service-links">${serviceNav}</div>
         <div class="nav-item has-menu${aboutActive ? " is-current" : ""}">
           <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="about-menu" data-submenu-toggle>About<span class="dropdown-indicator" aria-hidden="true"></span></button>
           <div class="nav-menu" id="about-menu" aria-label="About Apex Service Group">${aboutLinks.map((link) => navLink(link, currentPath)).join("")}</div>
