@@ -809,28 +809,35 @@ if (normalizedSelectedService && serviceRadios.length) {
   if (matchingService) matchingService.checked = true;
 }
 
-// Ventilation pages link here with #service=<slug>; the two commercial pages may add intent=plans.
-// Only these known slugs change the form. Any other value leaves the ordinary residential form.
+// Ventilation pages link here with #service=<slug>; any of them may add intent=plans to open the
+// plans upload. Only these known slugs change the form. Any other value leaves the ordinary form.
+// Slugs match ventilationServices in scripts/site-navigation.mjs.
 const ventilationModes = {
   "Residential Ventilation": {
     slug: "residential-ventilation",
-    notes: "Which rooms are affected, and when do you notice it?"
+    notes: "Which rooms are affected, and when do you notice it?",
+    uploadHint: "Attach plans, equipment specifications or photos of the rooms and existing equipment."
   },
   "ERV & HRV Installation": {
     slug: "erv-hrv-installation",
     eyebrow: "Ventilation estimate",
     title: "Request a Ventilation Estimate",
-    notes: "Home or business, existing equipment and any model you are considering."
+    // Homes and businesses both ask for ERV/HRV, so the sidebar does not speak to homeowners only.
+    bothAudiences: true,
+    notes: "Home or business, existing equipment and any model you are considering.",
+    uploadHint: "Attach plans, equipment specifications or photos of the space and existing equipment."
   },
   "Commercial Ventilation": {
     slug: "commercial-ventilation",
     commercial: true,
-    notes: "Space type, approximate area, peak occupancy and opening date."
+    notes: "Space type, approximate area, peak occupancy and opening date.",
+    uploadHint: "Attach mechanical plans, a floor plan or site photos."
   },
   "Commercial Ductwork": {
     slug: "commercial-ductwork",
     commercial: true,
-    notes: "Ceiling height, scope, plan revision and bid date."
+    notes: "Ceiling height, scope, plan revision and bid date.",
+    uploadHint: "Attach mechanical drawings, a reflected ceiling plan or site photos."
   }
 };
 const ventilationTypeBySlug = Object.fromEntries(Object.entries(ventilationModes).map(([type, mode]) => [mode.slug, type]));
@@ -850,7 +857,18 @@ if (ventilationRadio && ventilationSelect && typeof ventilationSelect.value === 
   const uploadHint = document.querySelector("[data-upload-hint]");
   const homeOnly = document.querySelectorAll("[data-home-only]");
   const commercialOnly = document.querySelectorAll("[data-commercial-only]");
+  const freeVisit = document.querySelector("[data-free-visit]");
+  const standardWarranty = document.querySelectorAll("[data-standard-warranty]");
+  const ventilationWarranty = document.querySelectorAll("[data-ventilation-warranty]");
+  const whyEyebrow = document.querySelector("[data-why-eyebrow]");
+  const financingEyebrow = document.querySelector("[data-financing-eyebrow]");
+  const areaText = document.querySelector("[data-area-text]");
+  // Same limits as quote-files.js on the server. No CAD formats.
+  const planFileLimits = "Please remove unrelated personal information. PDF, Word, JPG, PNG, WebP, GIF or HEIC files. Up to 5 files, 10 MB each.";
   const defaults = {
+    whyEyebrow: whyEyebrow?.textContent || "",
+    financingEyebrow: financingEyebrow?.textContent || "",
+    areaText: areaText?.textContent || "",
     title: estimateTitle?.textContent || "",
     eyebrow: estimateEyebrow?.textContent || "",
     notes: notesField?.getAttribute("placeholder") || "",
@@ -875,17 +893,28 @@ if (ventilationRadio && ventilationSelect && typeof ventilationSelect.value === 
     // "No heat right now" belongs to heating requests only.
     if (urgentChoice) urgentChoice.hidden = isVentilation;
     if (isVentilation && urgentField) urgentField.checked = false;
+    // Only the placeholder changes: anything already typed in the notes stays.
     if (notesField) notesField.setAttribute("placeholder", mode?.notes || defaults.notes);
     homeOnly.forEach((section) => { section.hidden = commercial; });
     commercialOnly.forEach((section) => { section.hidden = !commercial; });
-    if (uploadLabel) uploadLabel.textContent = commercial ? "Project plans & photos" : defaults.uploadLabel;
+    // The free site visit is for installation estimates; it is shown for ventilation requests only.
+    if (freeVisit) freeVisit.hidden = !isVentilation;
+    // The 10-year labor warranty is not promised for ventilation work until terms are confirmed.
+    standardWarranty.forEach((item) => { item.hidden = isVentilation; });
+    ventilationWarranty.forEach((item) => { item.hidden = !isVentilation; });
+    const both = Boolean(mode?.bothAudiences);
+    if (whyEyebrow) whyEyebrow.textContent = both ? "Why customers choose Apex" : defaults.whyEyebrow;
+    if (financingEyebrow) financingEyebrow.textContent = both ? "Financing for homeowners" : defaults.financingEyebrow;
+    if (areaText) areaText.textContent = both ? "Homes and businesses across Pierce, King and Thurston Counties." : defaults.areaText;
+    // Ventilation requests attach plans and photos (the label the owner sees in Telegram too).
+    if (uploadLabel) uploadLabel.textContent = isVentilation ? "Project plans & photos" : defaults.uploadLabel;
     if (uploadHint) {
-      uploadHint.textContent = commercial
-        ? "Attach mechanical plans, a floor plan or site photos. Please remove unrelated personal information. PDF, Word, JPG, PNG or HEIC files, up to 5 files, 10 MB each."
+      uploadHint.textContent = isVentilation
+        ? `${mode?.uploadHint || "Attach plans, equipment specifications or site photos."} ${planFileLimits}`
         : defaults.uploadHint;
     }
-    if (quoteToggle) quoteToggle.textContent = commercial ? "Have project plans or site photos? Attach them" : defaults.toggle;
-    if (commercial && plansIntent) openQuoteUpload();
+    if (quoteToggle) quoteToggle.textContent = isVentilation ? "Have plans or site photos? Attach them" : defaults.toggle;
+    if (isVentilation && plansIntent) openQuoteUpload();
   };
 
   const linkedType = ventilationTypeBySlug[selectedService];

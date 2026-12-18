@@ -4,6 +4,7 @@ import {
   pathForHtmlFile,
   renderFooterSocialLinks,
   renderMobileCtaBar,
+  renderVentilationPlansBlock,
   renderSiteHeader,
   shouldRenderFooterSocialLinks,
   shouldRenderMobileCtaBar
@@ -197,7 +198,7 @@ function injectMobileCtaBar(filePath) {
   // Place the bar before script.js so the existing phone and estimate click tracking binds to it.
   const sharedScript = /<script src="\/?script\.js"><\/script>/i;
   if (!sharedScript.test(html)) return;
-  html = html.replace(sharedScript, (match) => `${renderMobileCtaBar()}\n    ${match}`);
+  html = html.replace(sharedScript, (match) => `${renderMobileCtaBar(pathForHtmlFile(path.relative(dist, filePath)))}\n    ${match}`);
   fs.writeFileSync(filePath, html);
 }
 
@@ -251,6 +252,17 @@ function connectServiceEstimateButtons(filePath) {
   fs.writeFileSync(filePath, html);
 }
 
+// Ventilation pages mark where the shared plans block goes; the marker's "alt" keeps the section stripes.
+function injectVentilationPlansBlock(filePath) {
+  let html = fs.readFileSync(filePath, "utf8");
+  const marker = /<!-- VENTILATION_PLANS_BLOCK( alt)? -->/;
+  const match = html.match(marker);
+  if (!match) return;
+  const block = renderVentilationPlansBlock(pathForHtmlFile(path.relative(dist, filePath)), { alt: Boolean(match[1]) });
+  if (!block) throw new Error(`${filePath}: VENTILATION_PLANS_BLOCK on a page that is not a ventilation service`);
+  fs.writeFileSync(filePath, html.replace(marker, block));
+}
+
 function markSharedServiceHero(filePath) {
   const route = pathForHtmlFile(path.relative(dist, filePath));
   if (!route.startsWith("/services/")) return;
@@ -272,6 +284,7 @@ for (const filePath of listFiles(dist)) {
   if (path.extname(filePath) === ".html") {
     useOptimizedBrowserIcon(filePath);
     injectSharedNavigation(filePath);
+    injectVentilationPlansBlock(filePath);
     markSharedServiceHero(filePath);
     connectServiceEstimateButtons(filePath);
     injectServiceDiscoveryLinks(filePath);

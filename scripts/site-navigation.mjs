@@ -8,13 +8,61 @@ const serviceLinks = [
   ["Financing", "/rebates-financing"]
 ];
 
+// The one list of ventilation routes: menu, header and phone-bar estimate links, and the plans block.
+// The slugs match ventilationModes in script.js (a test checks it).
+export const ventilationServices = [
+  {
+    label: "Commercial Ventilation",
+    slug: "commercial-ventilation",
+    include: ["Project city and intended use", "Approximate floor area and ceiling height", "Expected occupancy and hours", "Target opening date", "Mechanical sheets and equipment schedule, if available", "A sketch or a few site photos"]
+  },
+  { label: "Residential Ventilation", slug: "residential-ventilation" },
+  { label: "ERV & HRV Installation", slug: "erv-hrv-installation" },
+  {
+    label: "Commercial Ductwork",
+    slug: "commercial-ductwork",
+    include: ["Mechanical drawings and revision date", "Reflected ceiling plan and ceiling height", "Equipment connection sizes", "Bid date and schedule", "Photos down each proposed run", "Exposed or concealed finish"]
+  }
+].map((service) => ({ ...service, path: `/services/${service.slug}` }));
+
 // Ventilation pages sit in their own menu next to Ductwork (residential duct systems).
-export const ventilationLinks = [
-  ["Commercial Ventilation", "/services/commercial-ventilation"],
-  ["Residential Ventilation", "/services/residential-ventilation"],
-  ["ERV & HRV Installation", "/services/erv-hrv-installation"],
-  ["Commercial Ductwork", "/services/commercial-ductwork"]
-];
+export const ventilationLinks = ventilationServices.map(({ label, path }) => [label, path]);
+
+export const ventilationServiceForPath = (pathname = "/") =>
+  ventilationServices.find(({ path }) => path === normalizePath(pathname)) || null;
+
+export const ventilationEstimateHref = (slug, plans = false) => `/get-estimate#service=${slug}${plans ? "&amp;intent=plans" : ""}`;
+
+// Same limits as quote-files.js and the form's own check. No CAD formats.
+export const PLAN_FILE_LIMITS_TEXT = "PDF, Word, JPG, PNG, WebP, GIF or HEIC files. Up to 5 files, 10 MB each.";
+
+// Shared "Already Have Ventilation Plans?" block. Pages place <!-- VENTILATION_PLANS_BLOCK --> before the FAQ.
+export function renderVentilationPlansBlock(pathname, { alt = false } = {}) {
+  const service = ventilationServiceForPath(pathname);
+  if (!service) return "";
+  const steps = ["Submit Your Plans", "Receive a Preliminary Estimate", "Schedule a Free Site Visit"]
+    .map((step, index) => `<li><span class="vent-plans-step-number" aria-hidden="true">${index + 1}</span><strong>${step}</strong></li>`)
+    .join("");
+  const include = service.include
+    ? `<div class="vent-plans-include"><h3>What to include</h3><ul class="check-list">${service.include.map((item) => `<li>${item}</li>`).join("")}</ul></div>`
+    : "";
+  return `<section class="content-section${alt ? " alt" : ""} vent-plans" aria-labelledby="plans-title" data-ventilation-plans>
+      <div class="vent-plans-card${include ? " has-include" : ""}">
+        <div class="vent-plans-copy">
+          <h2 id="plans-title">Already Have Ventilation Plans?</h2>
+          <p>Send us your drawings, mechanical plans or equipment specifications. We’ll review them and provide a preliminary estimate for the installation.</p>
+          <p>For an accurate written quote, we’ll need to visit your home or business to confirm measurements, access and installation requirements. <strong>There’s no charge for this site visit.</strong></p>
+        </div>
+        ${include}
+        <ol class="vent-plans-steps">${steps}</ol>
+        <div class="vent-plans-actions">
+          <a class="button primary" href="${ventilationEstimateHref(service.slug, true)}" data-cta-location="plans_block">Submit Plans for Pricing</a>
+          <a class="text-link vent-plans-secondary" href="${ventilationEstimateHref(service.slug)}" data-cta-location="plans_block_no_plans">No plans yet? Request a free on-site estimate.</a>
+        </div>
+        <p class="vent-plans-files">${PLAN_FILE_LIMITS_TEXT}</p>
+      </div>
+    </section>`;
+}
 
 const aboutLinks = [
   ["About Apex Service Group", "/about"],
@@ -40,6 +88,9 @@ export function renderSiteHeader(pathname = "/") {
   const currentPath = normalizePath(pathname);
   const isHome = currentPath === "/";
   const aboutActive = aboutLinks.some(([, href]) => normalizePath(href) === currentPath);
+  // On a ventilation page the estimate button keeps that service; elsewhere it opens the plain form.
+  const ventilationService = ventilationServiceForPath(currentPath);
+  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : "/get-estimate";
   const serviceNav = serviceLinks
     .map((link) => navLink(link, currentPath) + (link[1] === "/services/ductwork" ? dropdown("ventilation-menu", "Ventilation", ventilationLinks, currentPath) : ""))
     .join("");
@@ -55,7 +106,7 @@ export function renderSiteHeader(pathname = "/") {
           <div class="nav-menu" id="about-menu" aria-label="About Apex Service Group">${aboutLinks.map((link) => navLink(link, currentPath)).join("")}</div>
         </div>
         <div class="nav-actions">
-          <a class="estimate-cta" href="/get-estimate" data-cta-location="header">Get Free Estimate</a>
+          <a class="estimate-cta" href="${estimateHref}" data-cta-location="header">Get Free Estimate</a>
           <a class="header-cta" href="tel:+12532821126">Call (253) 282-1126</a>
         </div>
       </nav>
@@ -72,10 +123,12 @@ export function shouldRenderMobileCtaBar(pathname = "/") {
   return !mobileCtaExcludedPrefixes.some((prefix) => currentPath.startsWith(prefix));
 }
 
-export function renderMobileCtaBar() {
+export function renderMobileCtaBar(pathname = "/") {
+  const ventilationService = ventilationServiceForPath(pathname);
+  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : "/get-estimate";
   return `<nav class="mobile-cta-bar" aria-label="Contact Apex Service Group" data-mobile-cta-bar>
       <a class="mobile-cta-call" href="tel:+12532821126">Call</a>
-      <a class="mobile-cta-estimate" href="/get-estimate" data-cta-location="mobile_bar">Free Estimate</a>
+      <a class="mobile-cta-estimate" href="${estimateHref}" data-cta-location="mobile_bar">Free Estimate</a>
     </nav>`;
 }
 

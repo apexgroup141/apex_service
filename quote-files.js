@@ -28,8 +28,8 @@ export const quoteFileName = (file, index) => {
   return `${base || `quote-${index + 1}`}.${extension}`;
 };
 
-// The commercial ventilation and ductwork pages ask for plans and site photos, not a competitor's quote.
-const PLAN_FILE_SERVICES = new Set(["Commercial Ventilation", "Commercial Ductwork"]);
+// The four ventilation pages ask for plans and site photos, not a competitor's quote.
+const PLAN_FILE_SERVICES = new Set(["Commercial Ventilation", "Commercial Ductwork", "Residential Ventilation", "ERV & HRV Installation"]);
 export const isPlanFileService = (service) => PLAN_FILE_SERVICES.has(String(service || ""));
 
 // Telegram captions are plain text here (no parse_mode), so nothing needs escaping.

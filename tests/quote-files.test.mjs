@@ -88,6 +88,22 @@ test("a second-opinion lead says a quote is attached, and the files reach Telegr
   });
 });
 
+test("plans from every ventilation type (PDF and JPG) reach Telegram as project plans", async () => {
+  for (const [index, service] of ["Residential Ventilation", "ERV & HRV Installation", "Commercial Ventilation", "Commercial Ductwork"].entries()) {
+    const { binding } = createD1();
+    await network(async ({ messages, documents }) => {
+      const ref = `plans-lead-00000000${index}`;
+      assert.equal((await postLead(env(binding), { submission_id: ref, service, message: "Plans attached.", quote_files_count: 2 })).status, 200);
+      assert.match(messages[0], /<b>Project plans &amp; photos attached:<\/b> 2 files/, service);
+      const photo = new File([new Uint8Array(4096)], "attic.jpg", { type: "image/jpeg" });
+      const response = await postFiles(env(binding), ref, [pdf("Floor Plan.pdf"), photo]);
+      assert.deepEqual(await response.json(), { ok: true, sent: 2 });
+      assert.deepEqual(documents.map(({ name }) => name), ["Floor-Plan.pdf", "attic.jpg"]);
+      assert.match(documents[1].caption, new RegExp(`^Project plans & photos \\(2 of 2\\)[\\s\\S]*Service: ${service}`));
+    });
+  }
+});
+
 test("files need a saved, recent, non-held lead and stay within the limits", async () => {
   const { db, binding } = createD1();
   await network(async ({ documents }) => {
