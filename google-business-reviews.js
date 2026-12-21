@@ -201,6 +201,7 @@ export const renderGoogleReviewsHtml = (payload, options = {}) => {
           index,
           priority: priorityKeywords.some((keyword) => String(review?.text || "").toLowerCase().includes(keyword)) ? 1 : 0
         }))
+        .filter(({ priority }) => !options.onlyMatching || priority === 1)
         .sort((left, right) => right.priority - left.priority || left.index - right.index)
         .map(({ review }) => review)
     : sourceReviews;

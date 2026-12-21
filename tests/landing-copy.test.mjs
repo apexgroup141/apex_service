@@ -43,7 +43,8 @@ test("approved starting prices and the service area appear in each landing page 
   // Starting prices come from service-pricing.js (the worker re-renders the data-price-key text).
   assert.match(heroOf("services/heat-pumps.html"), /Heat Pumps <span data-price-key="heat_pump.min">From \$6,500<\/span>/);
   assert.match(heroOf("services/mini-splits.html"), /Mini Splits <span data-price-key="mini_split.min">From \$4,000<\/span> Installed/);
-  assert.match(heroOf("services/furnaces.html"), /Gas Furnace Replacement From \$2,500/);
+  assert.match(heroOf("services/furnaces.html"), /80% AFUE gas furnace<\/h2><p class="furnace-offer-card-price"><span data-price-key="furnace.standard">From \$2,500<\/span> installed/);
+  assert.match(heroOf("services/furnaces.html"), /96% AFUE gas furnace<\/h2><p class="furnace-offer-card-price"><span data-price-key="furnace.premium">From \$3,500<\/span> installed/);
   for (const file of ["services/heat-pumps.html", "services/mini-splits.html", "services/furnaces.html", "services/air-conditioning.html"]) {
     assert.ok(heroOf(file).includes(area), file);
   }

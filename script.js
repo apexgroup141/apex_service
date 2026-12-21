@@ -171,8 +171,10 @@ document.querySelectorAll(".area-list li, .area-group li").forEach((item) => {
 
 const params = new URLSearchParams(window.location.search);
 // Site links put area/service/offer after "#" (one crawlable URL); old ?query links still work.
+// The form writes the visitor's later changes (furnace, urgent) into the "#" part, so the "#"
+// value wins: a reload or a step back keeps what the visitor chose, not what the link said.
 new URLSearchParams((window.location.hash || "").slice(1)).forEach((value, key) => {
-  if (!params.has(key)) params.set(key, value);
+  params.set(key, value);
 });
 const selectedArea = params.get("area");
 const selectedService = params.get("service");
@@ -197,6 +199,8 @@ document.querySelectorAll("[data-offer-ends]").forEach((offer) => {
   if (Number.isFinite(ends) && Date.now() >= ends) offer.remove();
 });
 
+// The winter offers end with January 31, 2027 (Pacific). After that an old link adds no offer note.
+const winterOffersActive = Date.now() < Date.parse("2027-02-01T00:00:00-08:00");
 // "Send us your quote" links open the estimate form with a note the owner sees in Telegram.
 const offerNotes = {
   "second-opinion": "Second opinion: I already have a quote from another company.",
@@ -226,7 +230,8 @@ const furnaceNotes = {
 const urgentField = document.querySelector("[data-urgent-field]");
 if (urgentField && params.get("urgent") === "no-heat") urgentField.checked = true;
 const offerNoteField = document.querySelector('textarea[name="notes"]');
-const pageNote = offerNotes[params.get("offer")] || furnaceNotes[params.get("furnace")];
+const linkedOffer = params.get("offer") || "";
+const pageNote = (winterOffersActive || !linkedOffer.startsWith("winter-") ? offerNotes[linkedOffer] : "") || furnaceNotes[params.get("furnace")];
 if (offerNoteField && pageNote && !offerNoteField.value) {
   offerNoteField.value = pageNote;
 }
@@ -245,7 +250,10 @@ const openAiLeadSentKey = "apex_openai_lead_sent";
 // lead is never credited to an old ad click.
 const attributionKey = "apex_lead_attribution";
 const attributionMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
-const attributionParams = { gclid: "gclid", gbraid: "gbraid", wbraid: "wbraid", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content", oppref: "oppref", oa_oppref: "oa_oppref", lpv: "lp_variant" };
+const attributionParams = { gclid: "gclid", gbraid: "gbraid", wbraid: "wbraid", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content", utm_term: "utm_term", oppref: "oppref", oa_oppref: "oa_oppref", lpv: "lp_variant" };
+// The Meta ad's furnace-page variant. Kept with the ad's tags only: on its own (an internal link to
+// the form) it never replaces or starts an attribution.
+const apexOfferValues = ["standard", "efficient", "urgent", "compare"];
 
 const pageAttribution = (() => {
   const params = new URLSearchParams(window.location.search);
@@ -253,9 +261,12 @@ const pageAttribution = (() => {
   Object.entries(attributionParams).forEach(([param, field]) => {
     const value = params.get(param);
     // An unexpanded placeholder such as {oppref} (or %7Boppref%7D) is not a click.
-    if (value && !/[{}]|%7[BD]/i.test(value)) found[field] = value.slice(0, 512);
+    if (value && !/[{}]|%7[BD]/i.test(value)) found[field] = value.slice(0, field.startsWith("utm_") ? 150 : 512);
   });
-  return Object.keys(found).length ? { ...found, attributed_at: new Date().toISOString() } : null;
+  if (!Object.keys(found).length) return null;
+  const apexOffer = String(params.get("apex_offer") || "").trim().toLowerCase();
+  if (apexOfferValues.includes(apexOffer)) found.apex_offer = apexOffer;
+  return { ...found, attributed_at: new Date().toISOString() };
 })();
 
 try {
@@ -809,6 +820,139 @@ if (normalizedSelectedService && serviceRadios.length) {
   if (matchingService) matchingService.checked = true;
 }
 
+// Furnace page: the 80% / 96% / not-sure link a visitor taps is remembered for this tab, so the
+// header or mobile-bar estimate button opens the form with the same choice.
+const furnaceChoiceKey = "apex_furnace_choice";
+const furnaceChoices = ["80", "96", "unsure"];
+const rememberFurnaceChoice = (value) => {
+  if (!furnaceChoices.includes(value)) return;
+  try {
+    window.sessionStorage.setItem(furnaceChoiceKey, value);
+  } catch {
+    // The form still opens with the link's own choice.
+  }
+};
+const rememberedFurnaceChoice = () => {
+  try {
+    const value = window.sessionStorage.getItem(furnaceChoiceKey);
+    return furnaceChoices.includes(value) ? value : "";
+  } catch {
+    return "";
+  }
+};
+document.addEventListener("click", (event) => {
+  const link = event.target instanceof Element ? event.target.closest("[data-furnace-choice-link]") : null;
+  if (link) rememberFurnaceChoice(link.dataset.furnaceChoiceLink);
+}, true);
+
+// Estimate form modes, by service and the urgent box (the ventilation modes below set their own
+// titles): furnace replacement (free estimate, 80% / 96% choice), urgent no heat (call button
+// above the form), and repair ($50 diagnostic, credited toward the repair). All fields always show.
+let renderEstimateMode = () => {};
+const furnaceChoiceGroup = document.querySelector("[data-furnace-choice]");
+if (furnaceChoiceGroup) {
+  const estimateTitle = document.querySelector("[data-estimate-title]");
+  const estimateEyebrow = document.querySelector("[data-estimate-eyebrow]");
+  const serviceNote = document.querySelector("[data-service-mode-note]");
+  const urgentCall = document.querySelector("[data-urgent-call]");
+  const freeVisit = document.querySelector("[data-free-visit]");
+  const submitButton = document.querySelector("[data-estimate-submit]");
+  const notesField = document.querySelector("[data-notes-field]");
+  const furnaceRadios = [...furnaceChoiceGroup.querySelectorAll('input[name="furnace_type"]')];
+  const modeDefaults = {
+    title: estimateTitle?.textContent || "",
+    eyebrow: estimateEyebrow?.textContent || "",
+    submit: submitButton?.textContent || ""
+  };
+  const installServices = ["Heat pump installation", "Mini-split installation", "Furnace service", "Ventilation"];
+  const repairServices = ["Repair and maintenance", "Heat pump repair"];
+  const linkedApexOffer = apexOfferValues.includes(params.get("apex_offer")) ? params.get("apex_offer") : "";
+  const linkedFurnace = params.get("furnace") || "";
+
+  // Keeps the visitor's changes in the address, so a reload or a step back shows the same form.
+  const saveFormState = (key, value) => {
+    try {
+      const state = new URLSearchParams((window.location.hash || "").slice(1));
+      state.set(key, value);
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${state.toString()}`);
+    } catch {
+      // The form works without it.
+    }
+  };
+
+  const initialChoice = furnaceChoices.includes(linkedFurnace)
+    ? linkedFurnace
+    : rememberedFurnaceChoice() || (linkedApexOffer === "efficient" ? "96" : linkedApexOffer === "standard" ? "80" : "");
+  const initialRadio = furnaceRadios.find((radio) => radio.value === initialChoice);
+  if (initialRadio) initialRadio.checked = true;
+  if (linkedApexOffer === "compare") openQuoteUpload();
+
+  renderEstimateMode = () => {
+    const service = [...serviceRadios].find((radio) => radio.checked)?.value || "";
+    const isVentilation = service === "Ventilation";
+    const isFurnace = service === "Furnace service";
+    const isRepair = repairServices.includes(service);
+    const urgent = Boolean(urgentField?.checked) && !isVentilation;
+
+    furnaceChoiceGroup.hidden = !isFurnace;
+    if (freeVisit) freeVisit.hidden = !installServices.includes(service);
+    if (urgentCall) urgentCall.hidden = !urgent;
+    if (isVentilation) {
+      if (serviceNote) serviceNote.hidden = true;
+      if (submitButton) submitButton.textContent = modeDefaults.submit;
+      return;
+    }
+
+    let title = modeDefaults.title;
+    let eyebrow = modeDefaults.eyebrow;
+    let note = "";
+    let submit = modeDefaults.submit;
+    if (isFurnace) {
+      eyebrow = "Furnace replacement estimate";
+      title = "Get Your Free Furnace Replacement Estimate";
+    } else if (isRepair) {
+      eyebrow = "HVAC service request";
+      title = "Request HVAC Service";
+      note = "$50 diagnostic visit. We credit it toward your repair when Apex does the work.";
+      submit = "Request Service";
+    }
+    if (urgent) {
+      eyebrow = "Urgent request";
+      if (isFurnace) title = "No Heat? Get Your Furnace Replaced Within 24 Hours";
+    }
+    if (estimateTitle) estimateTitle.textContent = title;
+    if (estimateEyebrow) estimateEyebrow.textContent = eyebrow;
+    if (serviceNote) {
+      serviceNote.textContent = note;
+      serviceNote.hidden = !note;
+    }
+    if (submitButton) submitButton.textContent = submit;
+  };
+
+  furnaceRadios.forEach((radio) => radio.addEventListener("change", () => {
+    rememberFurnaceChoice(radio.value);
+    saveFormState("furnace", radio.value);
+  }));
+  // Unticking "urgent" also takes out the urgent text the link put in the notes; anything the
+  // visitor typed stays.
+  const urgentNote = offerNotes["no-heat-furnace"];
+  urgentField?.addEventListener("change", () => {
+    if (!urgentField.checked && notesField?.value.includes(urgentNote)) {
+      notesField.value = notesField.value.replace(urgentNote, "").replace(/^\s+/, "");
+    }
+    saveFormState("urgent", urgentField.checked ? "no-heat" : "");
+    if (!urgentField.checked && params.get("offer") === "no-heat-furnace") saveFormState("offer", "");
+    renderEstimateMode();
+  });
+  furnaceChoiceGroup.querySelector("[data-repair-switch]")?.addEventListener("click", () => {
+    const repair = [...serviceRadios].find((radio) => radio.value === "Repair and maintenance");
+    if (!repair) return;
+    repair.checked = true;
+    repair.dispatchEvent(new Event("change", { bubbles: true }));
+    repair.focus();
+  });
+}
+
 // Ventilation pages link here with #service=<slug>; any of them may add intent=plans to open the
 // plans upload. Only these known slugs change the form. Any other value leaves the ordinary form.
 // Slugs match ventilationServices in scripts/site-navigation.mjs.
@@ -915,6 +1059,7 @@ if (ventilationRadio && ventilationSelect && typeof ventilationSelect.value === 
     }
     if (quoteToggle) quoteToggle.textContent = isVentilation ? "Have plans or site photos? Attach them" : defaults.toggle;
     if (isVentilation && plansIntent) openQuoteUpload();
+    renderEstimateMode();
   };
 
   const linkedType = ventilationTypeBySlug[selectedService];
@@ -999,6 +1144,9 @@ if (leadForm) {
       payload.service = payload.ventilation_type;
     }
     delete payload.ventilation_type;
+    // The furnace choice belongs to furnace requests only; the ad variant travels in attribution.
+    if (payload.service !== "Furnace service" || !furnaceChoices.includes(payload.furnace_type)) delete payload.furnace_type;
+    if (quoteUpload && !quoteUpload.hidden) payload.quote_compare = "yes";
     const firstName = String(payload.first_name || "").trim();
     const lastName = String(payload.last_name || "").trim();
     if (firstName || lastName) {
@@ -1039,13 +1187,18 @@ if (leadForm) {
       }
 
       leadEventSent = true;
+      // No personal data: the service, the area (city or ZIP), and the furnace, urgency and ad
+      // variant the owner also sees in Telegram.
       trackEvent(
         "generate_lead",
-        {
+        Object.fromEntries(Object.entries({
           lead_service: payload.service || "",
           lead_area: analyticsLeadArea(payload),
+          furnace_type: payload.furnace_type,
+          lead_urgent: payload.urgent === "yes" ? "yes" : undefined,
+          apex_offer: payload.attribution?.apex_offer,
           page_location: window.location.href
-        }
+        }).filter(([, value]) => value !== undefined))
       );
       try {
         window.sessionStorage.setItem(googleAdsLeadPendingKey, payload.submission_id || "1");

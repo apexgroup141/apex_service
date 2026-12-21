@@ -22,6 +22,8 @@ const OPPREF_PATTERN = /^[A-Za-z0-9._~=+\/-]{4,512}$/;
 const LP_VARIANT_PATTERN = /^[a-z]{2,5}-[a-z]{3,12}$/;
 const SUBMISSION_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
 
+export const APEX_OFFER_VALUES = Object.freeze(["standard", "efficient", "urgent", "compare"]);
+
 export const EMPTY_ATTRIBUTION = Object.freeze({
   gclid: null,
   gbraid: null,
@@ -30,6 +32,8 @@ export const EMPTY_ATTRIBUTION = Object.freeze({
   utm_medium: null,
   utm_campaign: null,
   utm_content: null,
+  utm_term: null,
+  apex_offer: null,
   oppref: null,
   oa_oppref: null,
   lp_variant: null,
@@ -72,6 +76,9 @@ export const sanitizeAttribution = (raw, now = Date.now()) => {
     utm_medium: utm(raw.utm_medium),
     utm_campaign: utm(raw.utm_campaign),
     utm_content: utm(raw.utm_content),
+    utm_term: utm(raw.utm_term),
+    // The Meta ad's furnace-page variant (furnace-offers.js), from the approved list only.
+    apex_offer: APEX_OFFER_VALUES.includes(text(raw.apex_offer, 20).toLowerCase()) ? text(raw.apex_offer, 20).toLowerCase() : null,
     // OpenAI ads click reference: `oppref` as OpenAI appends it, `oa_oppref` as our campaign copies it.
     oppref: openAiRef(raw.oppref),
     oa_oppref: openAiRef(raw.oa_oppref),
@@ -112,6 +119,41 @@ export const describeAttribution = (attribution) => {
   return "";
 };
 
+// Meta tags its own clicks with several source names; the owner sees one name.
+const SOURCE_NAMES = { meta: "Meta", facebook: "Meta", fb: "Meta", instagram: "Meta", ig: "Meta", google: "Google", bing: "Bing" };
+const sourceName = (value) => SOURCE_NAMES[String(value || "").toLowerCase()] || String(value || "");
+
+export const FURNACE_TYPE_LABELS = Object.freeze({ 80: "80% AFUE", 96: "96% AFUE", unsure: "furnace not chosen yet (help me choose)" });
+
+// Short summary at the top of the owner's notification: urgency, the furnace picked on the form,
+// the ad it came from and whether a quote came with it. Never sent to an ad platform.
+export const leadSummaryLines = (lead) => {
+  const attribution = lead.attribution || {};
+  const furnace = lead.service === "Furnace service";
+  const lines = [];
+  if (lead.urgent) lines.push("URGENT • NO HEAT");
+  if (furnace) lines.push(FURNACE_TYPE_LABELS[lead.furnaceType] ? `Furnace replacement • ${FURNACE_TYPE_LABELS[lead.furnaceType]}` : "Furnace service • furnace type not given");
+  const tagged = attribution.utm_source && !isChatGptAds(attribution) && !(attribution.gclid || attribution.gbraid || attribution.wbraid);
+  if (tagged) {
+    lines.push(`Source: ${[sourceName(attribution.utm_source), attribution.utm_medium].filter(Boolean).join(" / ")}`);
+    if (attribution.utm_campaign) lines.push(`Campaign: ${attribution.utm_campaign}`);
+    if (attribution.utm_content) lines.push(`Ad: ${attribution.utm_content}`);
+    if (attribution.utm_term) lines.push(`Term: ${attribution.utm_term}`);
+  }
+  if (attribution.apex_offer) lines.push(`Ad page version: ${attribution.apex_offer}`);
+  if (furnace || lead.quoteCompare || lead.quoteFiles) {
+    lines.push(`Quote attached: ${lead.quoteFiles ? `Yes (${lead.quoteFiles} file${lead.quoteFiles === 1 ? "" : "s"})` : "No"}`);
+  }
+  if (lead.quoteCompare) lines.push("Asked to compare another company's quote: Yes");
+  return lines;
+};
+
+// The same facts in the saved message (one line), so the admin page and D1 keep them too.
+export const leadSummaryText = (lead) => {
+  const lines = leadSummaryLines({ ...lead, urgent: false });
+  return lines.length ? `[${lines.join(" | ")}]` : "";
+};
+
 const retryDelayMs = (attempts) => Math.min(FIRST_RETRY_DELAY_MS * 2 ** Math.max(attempts - 1, 0), MAX_RETRY_DELAY_MS);
 
 const isMissingColumnError = (error) => /no such column|has no column named/i.test(String(error?.message || error));
@@ -131,6 +173,19 @@ export const findLeadBySubmissionId = async (env, submissionId) => {
 // notify_last_error says why, and the admin page can still send it to Telegram.
 export const HELD_STATUS = "held";
 export const heldNote = (reasons) => text(`Possible spam, not sent to Telegram: ${reasons}`, 300);
+
+// Ad labels in their own columns (migration 0008) for the Apex Estimates app. Best effort: a
+// failure here (for example before the migration) never stops the lead or its notification.
+const saveAdLabels = async (env, id, attribution) => {
+  if (!id || !(attribution.utm_content || attribution.utm_term || attribution.apex_offer)) return;
+  try {
+    await env.DB.prepare("UPDATE leads SET utm_content = ?, utm_term = ?, apex_offer = ? WHERE id = ?")
+      .bind(attribution.utm_content || null, attribution.utm_term || null, attribution.apex_offer || null, id)
+      .run();
+  } catch (error) {
+    if (!isMissingColumnError(error)) console.error("Saving ad labels failed", error);
+  }
+};
 
 // Returns { id, tracked } where tracked means the notification queue columns exist,
 // or { duplicate: true } when the same submission was already stored.
@@ -164,6 +219,7 @@ export const insertLead = async (env, row, notificationText) => {
       )
       .run();
     const id = result?.meta?.last_row_id ?? (await findLeadBySubmissionId(env, row.submissionId))?.id ?? null;
+    await saveAdLabels(env, id, attribution);
     return { id, tracked: true };
   } catch (error) {
     if (row.submissionId && isUniqueError(error)) return { duplicate: true };

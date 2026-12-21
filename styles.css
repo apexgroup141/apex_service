@@ -4687,3 +4687,73 @@ h3 {
 .vent-plans-include .check-list li { padding: 5px 0 5px 24px; border: 0; border-radius: 0; background: none; font-weight: 650; line-height: 1.4; }
 .vent-plans-include .check-list li::before { left: 0; }
 .vent-plans-card.has-include { align-items: start; }
+
+/* Furnace page: Meta ad variants (furnace-offers.js), 80% / 96% cards and the estimate form modes. */
+.furnace-conversion-hero > p.furnace-hero-note { max-width: 620px; margin: 12px 0 0; padding-left: 12px; border-left: 3px solid #ffcbcc; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.furnace-conversion-hero .furnace-hero-actions { display: grid; max-width: 620px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.furnace-conversion-hero .furnace-hero-actions .button { width: 100%; min-height: 56px; padding: 0 14px; font-size: 16px; text-align: center; }
+.furnace-conversion-hero .button.furnace-hero-urgent { border-color: #bc1524; background: #bc1524; color: #fff; box-shadow: 0 10px 24px rgba(188,21,36,.28); }
+.furnace-conversion-hero .button.furnace-hero-urgent:hover, .furnace-conversion-hero .button.furnace-hero-urgent:focus-visible { background: #a9111f; }
+.furnace-offer-cards { display: grid; max-width: 620px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.furnace-offer-card { display: flex; min-width: 0; padding: 14px; flex-direction: column; border: 2px solid transparent; border-radius: 10px; background: #fff; color: var(--ink); box-shadow: 0 10px 26px rgba(3,21,54,.22); }
+.furnace-offer-card h2 { margin: 0 0 4px; color: var(--deep); font-size: 15px; font-weight: 900; line-height: 1.25; letter-spacing: 0; }
+.furnace-conversion-hero .furnace-offer-card p { max-width: none; margin: 0; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.furnace-conversion-hero .furnace-offer-card .furnace-offer-card-price { margin-bottom: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.furnace-offer-card-price span { display: block; color: var(--deep); font-size: 26px; font-weight: 950; line-height: 1.1; }
+.furnace-conversion-hero .furnace-offer-card .furnace-offer-card-terms { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+.furnace-offer-card-terms strong { color: #0f4c81; }
+.furnace-conversion-hero .furnace-offer-card .button { width: 100%; min-height: 46px; margin-top: auto; padding: 0 10px; border: 2px solid var(--blue); background: #fff; color: var(--blue); font-size: 14px; }
+.furnace-conversion-hero .furnace-offer-card .button:hover, .furnace-conversion-hero .furnace-offer-card .button:focus-visible { background: var(--ice); }
+html[data-apex-offer="standard"] [data-furnace-card="80"], html[data-apex-offer="efficient"] [data-furnace-card="96"] { border-color: #ffcbcc; box-shadow: 0 0 0 3px rgba(255,203,204,.45), 0 10px 26px rgba(3,21,54,.22); }
+html[data-apex-offer="urgent"] .furnace-conversion-hero .no-heat-block { display: none; }
+.furnace-proof-chips { display: flex; max-width: 640px; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.furnace-proof-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; background: rgba(3,21,54,.45); color: #fff; font-size: 13px; font-weight: 850; }
+.furnace-proof-chips li::before { color: #7fd99d; content: "✓"; font-weight: 950; }
+.furnace-conversion-hero > p.furnace-hero-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 16px; }
+.furnace-hero-links a, .furnace-repair-link a { color: #fff; font-weight: 850; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.furnace-conversion-hero > p.furnace-offer-terms { max-width: 640px; margin-top: 12px; color: rgba(255,255,255,.82); font-size: 13px; line-height: 1.5; }
+.furnace-offer-terms strong { color: #ffcbcc; }
+.furnace-conversion-hero > p.furnace-repair-link { max-width: 640px; margin-top: 12px; color: rgba(255,255,255,.82); font-size: 14px; line-height: 1.5; }
+.furnace-conversion-hero > p.furnace-repair-link a { display: inline-block; margin-right: 6px; }
+.furnace-help-choose { margin: 18px auto 0; text-align: center; }
+.furnace-why-grid { display: grid; max-width: 1080px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 28px auto 0; padding: 0; list-style: none; }
+.furnace-why-grid li { padding: 22px; border: 1px solid var(--line); border-top: 4px solid var(--blue); border-radius: 10px; background: var(--white); color: var(--muted); line-height: 1.6; }
+.furnace-why-grid strong { display: block; margin-bottom: 6px; color: var(--deep); font-size: 19px; }
+.furnace-reviews .google-reviews-grid { max-width: 1080px; margin: 24px auto 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.furnace-reviews-link { margin: 18px 0 0; text-align: center; }
+.furnace-heat-pump-alt { padding-top: 28px; padding-bottom: 28px; text-align: center; }
+.furnace-heat-pump-alt p { margin: 0; }
+.home-furnace-offer { display: block; margin: 0 0 12px; color: var(--red); font-weight: 900; line-height: 1.35; }
+.home-furnace-offer:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  .furnace-conversion-hero .furnace-hero-actions { grid-template-columns: 1fr; margin-top: 16px; }
+  .furnace-why-grid, .furnace-reviews .google-reviews-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .furnace-conversion-hero > p.furnace-hero-note { font-size: 15px; }
+  .furnace-offer-cards { gap: 8px; margin-top: 14px; }
+  .furnace-offer-card { padding: 11px; }
+  .furnace-offer-card h2 { font-size: 13px; }
+  .furnace-offer-card-price span { font-size: 21px; }
+  .furnace-conversion-hero .furnace-offer-card .furnace-offer-card-terms { font-size: 12px; }
+  .furnace-conversion-hero .furnace-offer-card .button { min-height: 44px; font-size: 13px; }
+  .furnace-proof-chips li { font-size: 12px; padding: 5px 9px; }
+}
+
+/* Estimate form: furnace choice, urgent call button and repair notes. */
+.estimate-intro .estimate-service-note { max-width: 760px; margin: 0 0 10px; padding: 10px 14px; border-left: 4px solid var(--red); border-radius: 8px; background: rgba(255,255,255,.1); color: var(--white); font-size: 17px; font-weight: 750; }
+.estimate-intro .estimate-urgent-call { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 6px 0 12px; }
+.estimate-intro .estimate-urgent-call .button { min-height: 52px; border-color: #bc1524; background: #bc1524; color: #fff; font-size: 18px; }
+.furnace-repair-switch button { padding: 0; border: 0; background: none; color: var(--blue); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.furnace-choice-group { margin: 4px 0 0; padding: 0; border: 0; }
+.furnace-choice-group legend { margin-bottom: 12px; color: var(--ink); font-weight: 900; }
+.furnace-choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.furnace-choice-grid label { display: flex; min-height: 78px; padding: 12px 14px; align-items: flex-start; gap: 10px; border: 1px solid transparent; border-radius: 8px; background: var(--paper); cursor: pointer; }
+.furnace-choice-grid label:has(input:checked) { border-color: var(--blue); background: #e7f2ff; box-shadow: inset 0 0 0 1px var(--blue); }
+.furnace-choice-grid input { flex: 0 0 auto; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--blue); }
+.furnace-choice-grid strong { display: block; color: var(--deep); }
+.furnace-choice-grid small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.furnace-choice-note, .furnace-repair-switch { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) { .furnace-choice-grid { grid-template-columns: 1fr; } .furnace-choice-grid label { min-height: 0; } }
+/* The ad variant's short line is its key condition (80% AFUE…, free ecobee…, 24-hour no-heat line), so it stays on phones. */
+@media (max-width: 640px) { html[data-apex-offer] .furnace-conversion-hero > p[data-lpv="sub"] { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; line-height: 1.45; } }

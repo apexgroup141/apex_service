@@ -5,14 +5,19 @@ import {
 import { MINI_SPLIT_PRICE_RANGES } from "./mini-split-pricing.js";
 import { applyLandingVariant, resolveLandingVariant } from "./landing-variants.js";
 import { applyVentilationVariant, resolveVentilationVariant, ventilationVariantPath } from "./ventilation-variants.js";
+import { applyApexOffer, hideExpiredOffers, resolveApexOffer } from "./furnace-offers.js";
 import { renderServicePricing } from "./service-pricing.js";
+import { handleCrmFeed } from "./crm-feed.js";
 import {
   cleanSubmissionId,
   describeAttribution,
   findLeadBySubmissionId,
+  FURNACE_TYPE_LABELS,
   geoLabel,
   insertLead,
   isChatGptAds,
+  leadSummaryLines,
+  leadSummaryText,
   loadNotificationStats,
   recordNotificationResult,
   releaseHeldLead,
@@ -299,20 +304,25 @@ const formatLeadMessage = (lead, request) => {
     timeStyle: "short"
   });
 
+  const summary = leadSummaryLines(lead).filter((line) => line !== "URGENT • NO HEAT");
+  const summaryHasSource = summary.some((line) => line.startsWith("Source: "));
   return [
     ...(lead.urgent ? ["🔴 <b>URGENT: NO HEAT, CALL BACK NOW</b>"] : []),
     "<b>New Apex HVAC request</b>",
+    ...(summary.length && (lead.furnaceType || lead.service === "Furnace service" || lead.quoteCompare || lead.attribution?.apex_offer)
+      ? summary.map((line) => `<b>${escapeHtml(line)}</b>`)
+      : []),
     "",
     `<b>Name:</b> ${escapeHtml(lead.name)}`,
     `<b>Email:</b> ${escapeHtml(lead.email || "Not provided")}`,
     `<b>Phone:</b> ${escapeHtml(lead.phone)}`,
     `<b>Area:</b> ${escapeHtml(lead.area || "Not provided")}`,
     `<b>Service:</b> ${escapeHtml(lead.service || "Not selected")}`,
-    `<b>Message:</b> ${escapeHtml(lead.message || "No message")}`,
+    `<b>Message:</b> ${escapeHtml((lead.displayMessage ?? lead.message) || "No message")}`,
     ...(lead.quoteFiles ? [`<b>${isPlanFileService(lead.service) ? "Project plans &amp; photos" : "Quote"} attached:</b> ${lead.quoteFiles} file${lead.quoteFiles === 1 ? "" : "s"}, sent in the next message${lead.quoteFiles === 1 ? "" : "s"}`] : []),
     "",
     `<b>Page:</b> ${escapeHtml(page)}`,
-    ...sourceLine(lead),
+    ...(summaryHasSource && (lead.furnaceType || lead.service === "Furnace service" || lead.quoteCompare || lead.attribution?.apex_offer) ? [] : sourceLine(lead)),
     ...locationLine(request),
     `<b>Submitted:</b> ${escapeHtml(submittedAt)}`
   ].join("\n");
@@ -463,6 +473,10 @@ const handleLead = async (request, env, ctx) => {
   // "Urgent: no heat right now" box on the estimate form. It leads the Telegram message and the
   // saved message, so the owner calls these back first.
   const urgent = !isInstantEstimate && ["yes", "on", "true"].includes(clean(lead.urgent, 10).toLowerCase());
+  // The furnace picked on the estimate form (80, 96 or not sure), for furnace requests only, and
+  // whether the visitor opened the "compare another company's quote" upload.
+  const furnaceType = !isInstantEstimate && service === "Furnace service" && Object.hasOwn(FURNACE_TYPE_LABELS, clean(lead.furnace_type, 10)) ? clean(lead.furnace_type, 10) : "";
+  const quoteCompare = !isInstantEstimate && clean(lead.quote_compare, 10).toLowerCase() === "yes";
   const preferredContactMethods = isInstantEstimate
     ? [...new Set((Array.isArray(lead.preferred_contact_methods) ? lead.preferred_contact_methods : [lead.preferred_contact_methods])
       .map((value) => clean(value, 20).toLowerCase())
@@ -503,6 +517,14 @@ const handleLead = async (request, env, ctx) => {
         `Preferred contact: ${preferredContactMethods.map((value) => value === "phone" ? "Phone" : "Email").join(" and ")}`
       ].filter(Boolean).join(" | ")
     : urgent ? `URGENT: no heat right now.${message ? ` ${message}` : ""}` : message;
+  const attribution = sanitizeAttribution(lead.attribution);
+  const quoteFiles = isInstantEstimate ? 0 : Math.min(Math.max(Math.trunc(Number(lead.quote_files_count)) || 0, 0), MAX_QUOTE_FILES);
+  // Furnace choice, ad and quote facts are appended only when there is one of them, so other
+  // requests are saved exactly as before.
+  const summary = !isInstantEstimate && (furnaceType || quoteCompare || attribution.apex_offer)
+    ? leadSummaryText({ service, furnaceType, quoteCompare, quoteFiles, attribution })
+    : "";
+  const savedMessage = summary ? clean(`${storedMessage} ${summary}`, 2000) : storedMessage;
   const submittedPhone = isInstantEstimate && !preferredContactMethods.includes("phone") ? "" : phone;
   const submittedEmail = isInstantEstimate && !preferredContactMethods.includes("email") ? "" : email;
 
@@ -529,15 +551,19 @@ const handleLead = async (request, env, ctx) => {
     phone: submittedPhone,
     service,
     area,
-    message: storedMessage,
+    message: savedMessage,
+    // Telegram shows the summary at the top, so its Message line keeps the visitor's own words.
+    displayMessage: storedMessage,
     urgent,
+    furnaceType,
+    quoteCompare,
     source,
     estimate,
     preferredContactMethods,
-    quoteFiles: isInstantEstimate ? 0 : Math.min(Math.max(Math.trunc(Number(lead.quote_files_count)) || 0, 0), MAX_QUOTE_FILES),
+    quoteFiles,
     page: clean(request.headers.get("referer") || "", 500),
     submissionId: cleanSubmissionId(lead.submission_id),
-    attribution: sanitizeAttribution(lead.attribution)
+    attribution
   }, request, env, lead, ctx);
 };
 
@@ -814,13 +840,35 @@ const renderReviewsPage = async (request, env, options = {}) => {
   if (!assetResponse.ok) return assetResponse;
 
   const cache = await loadGoogleReviewsCache(env);
-  const variant = resolveLandingVariant(new URL(request.url));
+  const url = new URL(request.url);
+  const now = new Date();
+  // Meta ads (?apex_offer=) take the furnace page's first screen; Google Ads (?lpv=) the rest.
+  const apexOffer = resolveApexOffer(url, now);
+  const variant = apexOffer ? null : resolveLandingVariant(url);
   // Starting prices, payment examples and schema lowPrice come from service-pricing.js.
-  const html = renderServicePricing(applyLandingVariant(injectGoogleReviewsIntoHtml(await assetResponse.text(), cache, options), variant));
+  const html = hideExpiredOffers(
+    renderServicePricing(applyApexOffer(applyLandingVariant(injectGoogleReviewsIntoHtml(await assetResponse.text(), cache, options), variant), apexOffer), now),
+    now
+  );
   const headers = new Headers(assetResponse.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
   // A personalized page is never stored in shared caches; the canonical URL stays the plain page.
-  headers.set("Cache-Control", variant ? "private, max-age=300" : "public, max-age=300, stale-while-revalidate=3600");
+  // A Meta variant is revalidated on every visit, so one variant never stands in for another.
+  headers.set("Cache-Control", apexOffer ? "private, no-cache" : variant ? "private, max-age=300" : "public, max-age=300, stale-while-revalidate=3600");
+  headers.delete("Content-Length");
+  headers.delete("Content-Encoding");
+  headers.delete("ETag");
+  return new Response(html, { status: assetResponse.status, headers });
+};
+
+const renderEstimatePage = async (request, env) => {
+  const assetResponse = await env.ASSETS.fetch(request);
+  if (!assetResponse.ok || !(assetResponse.headers.get("Content-Type") || "").includes("text/html")) return assetResponse;
+  const now = new Date();
+  const html = hideExpiredOffers(renderServicePricing(await assetResponse.text(), now), now);
+  const headers = new Headers(assetResponse.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "public, max-age=300");
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
   headers.delete("ETag");
@@ -1300,6 +1348,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // Private feed for the Apex Estimates app (service binding only; see crm-feed.js).
+    const crmFeed = await handleCrmFeed(request, env);
+    if (crmFeed) return crmFeed;
+
     const legacyAreaSlugs = new Set([
       "auburn", "bellevue", "black-diamond", "bonney-lake", "bothell", "burien", "covington", "des-moines",
       "dupont", "edgewood", "enumclaw", "federal-way", "fife", "gig-harbor", "issaquah", "kent", "kirkland",
@@ -1510,8 +1562,18 @@ export default {
       return renderReviewsPage(request, env, { limit: 3 });
     }
 
-    if (url.pathname === "/services/furnaces" || url.pathname === "/services/air-conditioning" || url.pathname === "/services/ductwork") {
+    if (url.pathname === "/services/furnaces") {
+      // Only real furnace-replacement reviews are shown here, never unrelated ones.
+      return renderReviewsPage(request, env, { limit: 2, onlyMatching: true, priorityKeywords: ["furnace"] });
+    }
+
+    if (url.pathname === "/services/air-conditioning" || url.pathname === "/services/ductwork") {
       return renderReviewsPage(request, env);
+    }
+
+    // The estimate form shows the furnace prices (service-pricing.js) and drops expired offers.
+    if (url.pathname === "/get-estimate" || url.pathname === "/get-estimate/") {
+      return renderEstimatePage(request, env);
     }
 
     // The instant estimates only use the rating badge.

@@ -6,7 +6,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/about", "/yard", "/go", "/review", "/reviews", "/services/mini-splits", "/services/heat-pumps", "/services/furnaces", "/services/air-conditioning", "/services/repair-maintenance", "/services/ductwork", "/services/heating", "/services/cooling", "/services/service", "/instant-estimate/mini-split", "/instant-estimate/heat-pump", "/services/commercial-ventilation", "/services/residential-ventilation", "/services/erv-hrv-installation", "/services/commercial-ductwork", "/*.html"]
+    "run_worker_first": ["/", "/about", "/yard", "/go", "/review", "/reviews", "/services/mini-splits", "/services/heat-pumps", "/services/furnaces", "/services/air-conditioning", "/services/repair-maintenance", "/services/ductwork", "/services/heating", "/services/cooling", "/services/service", "/instant-estimate/mini-split", "/instant-estimate/heat-pump", "/services/commercial-ventilation", "/services/residential-ventilation", "/services/erv-hrv-installation", "/services/commercial-ductwork", "/get-estimate", "/*.html"]
   },
   "triggers": {
     "crons": ["17 */3 * * *", "*/10 * * * *"]

@@ -112,7 +112,12 @@ test("pricing blocks link to the calculator, the free estimate and Apex's Acorn 
   for (const [service, file] of Object.entries(pages)) {
     const block = read(file).match(/<section[^>]*data-service-pricing="[a-z_]+"[\s\S]*?<\/section>/)[0];
     assert.ok(block.includes(`href="${acorn}" target="_blank" rel="noopener noreferrer" data-financing-link>Check Financing Offers`), file);
-    assert.match(block, /data-cta-location="service_pricing">Get Free Estimate/, file);
+    // Furnace cards open the form with their own furnace (80% or 96%) instead of a generic button.
+    if (service === "furnace") {
+      assert.match(block, /href="\/get-estimate\?service=Furnace%20replacement&amp;furnace=80" data-furnace-choice-link="80" data-cta-location="service_pricing">Get My 80% Estimate/, file);
+      assert.match(block, /href="\/get-estimate\?service=Furnace%20replacement&amp;furnace=96" data-furnace-choice-link="96" data-cta-location="service_pricing">Get My 96% Estimate/, file);
+      assert.doesNotMatch(block, /is-featured/, "neither furnace is pushed on the visitor");
+    } else assert.match(block, /data-cta-location="service_pricing">Get Free Estimate/, file);
     if (service !== "furnace") assert.match(block, new RegExp(`href="/instant-estimate/${service === "mini_split" ? "mini-split" : "heat-pump"}" data-service-calculator>Calculate My Installation Cost`), file);
   }
   assert.doesNotMatch(read("script.js"), /service_pricing_cta_click/, "Get Free Estimate reuses estimate_button_click");

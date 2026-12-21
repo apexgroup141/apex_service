@@ -24,6 +24,8 @@
         <h1 data-estimate-title>Request Your Free Estimate</h1>
         <p class="estimate-free-visit" data-free-visit hidden>Your on-site visit for an installation estimate is free.</p>
         <p class="estimate-mode-intro" data-estimate-mode-intro hidden></p>
+        <p class="estimate-service-note" data-service-mode-note hidden></p>
+        <p class="estimate-urgent-call" data-urgent-call hidden><a class="button primary" href="tel:+12532821126">Call (253) 282-1126</a></p>
         <p>Fields marked with <span aria-hidden="true">*</span> are required. Your information is used only to respond to your HVAC request.</p>
       </section>
 
@@ -64,16 +66,27 @@
             </select></label>
           </fieldset>
 
-          <label class="urgent-choice" data-urgent-choice><input type="checkbox" name="urgent" value="yes" data-urgent-field /><span><strong>Urgent: no heat right now</strong> We call urgent requests back first.</span></label>
+          <fieldset class="furnace-choice-group" data-furnace-choice hidden>
+            <legend>Which furnace are you interested in?</legend>
+            <div class="furnace-choice-grid">
+              <label><input type="radio" name="furnace_type" value="80" /><span><strong>80% AFUE gas furnace</strong><small><span data-price-key="furnace.standard">From $2,500</span> installed<span data-offer-ends="2027-02-01"> · up to 90,000 BTU, like-for-like</span></small></span></label>
+              <label><input type="radio" name="furnace_type" value="96" /><span><strong>96% AFUE gas furnace</strong><small><span data-price-key="furnace.premium">From $3,500</span> installed<span data-offer-ends="2027-02-01"> · free ecobee smart thermostat</span></small></span></label>
+              <label><input type="radio" name="furnace_type" value="unsure" /><span><strong>Not sure yet</strong><small>Help me choose at the free in-home estimate</small></span></label>
+            </div>
+            <p class="furnace-choice-note">You can change this later. The free in-home estimate and written quote are the same for both.</p>
+            <p class="furnace-repair-switch">Need a repair instead? <button type="button" data-repair-switch>Switch to a $50 diagnostic visit</button></p>
+          </fieldset>
+
+          <label class="urgent-choice" data-urgent-choice><input type="checkbox" name="urgent" value="yes" data-urgent-field /><span><strong>Urgent: no heat right now</strong></span></label>
           <label>Additional notes <span class="optional-label">Optional</span><textarea name="notes" rows="6" placeholder="Tell us about the system, home, timing, or anything else we should know." data-notes-field></textarea></label>
           <button class="quote-upload-toggle" type="button" data-quote-toggle>Already have a quote from another company? Attach it</button>
           <div class="quote-upload" data-quote-upload hidden>
             <label><span data-upload-label>Your quote from another company</span> <span class="optional-label">Optional</span><input name="quote_files" type="file" accept=".pdf,.doc,.docx,.heic,.heif,image/*" multiple data-quote-files /></label>
-            <small data-upload-hint>A photo of the paper quote works. Up to 5 files, 10 MB each. We'll send you our written quote within 24 hours.</small>
+            <small data-upload-hint>A photo of the paper quote works. Up to 5 files, 10 MB each. You can also send the form without a file. We'll send you our written quote within 24 hours. That is our reply time, not an installation date.</small>
           </div>
           <label class="form-honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off" /></label>
           <p class="form-status" aria-live="polite" data-form-status></p>
-          <button class="button primary estimate-submit" type="submit">Get My Free Estimate</button>
+          <button class="button primary estimate-submit" type="submit" data-estimate-submit>Get My Free Estimate</button>
         </form>
 
         <aside class="estimate-sidebar">

@@ -34,6 +34,11 @@ export const ventilationServiceForPath = (pathname = "/") =>
 export const ventilationEstimateHref = (slug, plans = false) => `/get-estimate#service=${slug}${plans ? "&amp;intent=plans" : ""}`;
 
 // Same limits as quote-files.js and the form's own check. No CAD formats.
+// The furnace page's header and mobile bar open the form on furnace replacement; the worker
+// adds the ad variant's choice (furnace-offers.js) and script.js the furnace picked on the page.
+export const pageEstimateHref = (pathname = "/") =>
+  normalizePath(pathname) === "/services/furnaces" ? "/get-estimate#service=Furnace%20replacement" : "/get-estimate";
+
 export const PLAN_FILE_LIMITS_TEXT = "PDF, Word, JPG, PNG, WebP, GIF or HEIC files. Up to 5 files, 10 MB each.";
 
 // Shared "Already Have Ventilation Plans?" block. Pages place <!-- VENTILATION_PLANS_BLOCK --> before the FAQ.
@@ -90,7 +95,7 @@ export function renderSiteHeader(pathname = "/") {
   const aboutActive = aboutLinks.some(([, href]) => normalizePath(href) === currentPath);
   // On a ventilation page the estimate button keeps that service; elsewhere it opens the plain form.
   const ventilationService = ventilationServiceForPath(currentPath);
-  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : "/get-estimate";
+  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : pageEstimateHref(pathname);
   const serviceNav = serviceLinks
     .map((link) => navLink(link, currentPath) + (link[1] === "/services/ductwork" ? dropdown("ventilation-menu", "Ventilation", ventilationLinks, currentPath) : ""))
     .join("");
@@ -125,7 +130,7 @@ export function shouldRenderMobileCtaBar(pathname = "/") {
 
 export function renderMobileCtaBar(pathname = "/") {
   const ventilationService = ventilationServiceForPath(pathname);
-  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : "/get-estimate";
+  const estimateHref = ventilationService ? ventilationEstimateHref(ventilationService.slug) : pageEstimateHref(pathname);
   return `<nav class="mobile-cta-bar" aria-label="Contact Apex Service Group" data-mobile-cta-bar>
       <a class="mobile-cta-call" href="tel:+12532821126">Call</a>
       <a class="mobile-cta-estimate" href="${estimateHref}" data-cta-location="mobile_bar">Free Estimate</a>
