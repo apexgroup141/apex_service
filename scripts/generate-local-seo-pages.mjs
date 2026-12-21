@@ -780,6 +780,7 @@ function sitemapXml(pages) {
     "/projects/hisense-2-zone-mini-split-issaquah",
     "/projects/daycare-mini-split-installation-tenino",
     "/blog",
+    "/blog/central-ac-vs-heat-pump",
     "/blog/furnace-leaking-water",
     "/blog/hvac-breaker-keeps-tripping",
     "/blog/heat-pump-running-constantly",
