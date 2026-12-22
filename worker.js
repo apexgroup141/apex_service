@@ -37,7 +37,8 @@ import {
   publicGuardConfig,
   verifyTurnstile
 } from "./lead-guard.js";
-import { handleMetaEventRequest, sendLeadEvent } from "./meta-events.js";
+import { handleMetaEventRequest, sendLeadEvent, sendTestLeadEvent } from "./meta-events.js";
+import { testLeadKind } from "./test-leads.js";
 import { buildGoogleAdsConversionCsv, buildGoogleAdsConversionRows, normalizeLeadOutcome } from "./lead-outcomes.js";
 import { YARD_CATEGORIES, YARD_EQUIPMENT, YARD_LEAD_SOURCE, YARD_REDIRECT_URL, YARD_TASKS } from "./yard-lead.js";
 import {
@@ -641,6 +642,17 @@ const handleYardLead = async (raw, request, env, ctx) => {
 const HELD_MESSAGE = "Thanks, we received your request. We will review it and contact you. If it is urgent, call (253) 282-1126.";
 const heldResponse = (payload) => json({ ok: false, held: true, message: HELD_MESSAGE, ...(payload.submissionId ? { ref: payload.submissionId } : {}) }, 202);
 
+// The owner's test requests (test-leads.js) get the same kind of answer as a held one, so every form
+// (also an old copy in a browser's cache) stays on the page and fires no conversion: not the ad tags,
+// not GA4's generate_lead, and not the /thank-you page view that Google Ads also counts.
+const testResponse = (payload, kind) => json({
+  ok: false,
+  held: true,
+  test: kind,
+  message: `${kind === "apex" ? "TEST APEX" : "TEST NOADS"}: the test request was received. No real ad conversions were sent.`,
+  ...(payload.submissionId ? { ref: payload.submissionId } : {})
+}, 202);
+
 // Free text the visitor typed (the main form sends its notes as message too, so each text
 // counts once); the structured answers of the estimates are not scored.
 const visitorText = (raw) => [...new Set(["message", "notes", "details", "description"]
@@ -684,12 +696,15 @@ const checkLead = async (payload, request, env, raw) => {
 
 // Saves the lead once and sends its Telegram notification (retried by the cron when it fails).
 const storeAndNotifyLead = async (payload, request, env, raw = {}, ctx = null) => {
-  const success = payload.submissionId ? { ok: true, ref: payload.submissionId } : { ok: true };
+  const testKind = testLeadKind(payload.name);
+  const accepted = () => (testKind
+    ? testResponse(payload, testKind)
+    : json(payload.submissionId ? { ok: true, ref: payload.submissionId } : { ok: true }));
 
   // A resubmitted form (double click, network retry) must not create a second lead or notification.
   try {
     const existing = await findLeadBySubmissionId(env, payload.submissionId);
-    if (existing) return existing.notify_status === "held" ? heldResponse(payload) : json(success);
+    if (existing) return existing.notify_status === "held" ? heldResponse(payload) : accepted();
   } catch (error) {
     console.error("Could not check for a duplicate lead", error);
   }
@@ -706,7 +721,7 @@ const storeAndNotifyLead = async (payload, request, env, raw = {}, ctx = null) =
   }
 
   const stored = await saveLead(env, payload, request, notificationText);
-  if (stored?.duplicate) return json(success);
+  if (stored?.duplicate) return accepted();
 
   const delivery = await deliverLeadNotification(env, notificationText);
   if (stored?.tracked) {
@@ -727,9 +742,11 @@ const storeAndNotifyLead = async (payload, request, env, raw = {}, ctx = null) =
   // Meta Lead: only here, for a new lead that was saved or delivered and not held. The
   // submission id is the event_id, the same one the browser pixel gets on the thank-you page
   // (or the yard-sign page's success message), so Meta counts the lead once.
-  sendLeadEvent(env, request, ctx, { eventId: payload.submissionId, page: payload.page });
+  // A test request never goes to the real dataset.
+  if (!testKind) sendLeadEvent(env, request, ctx, { eventId: payload.submissionId, page: payload.page });
+  else if (testKind === "apex") sendTestLeadEvent(env, request, ctx, { eventId: payload.submissionId, page: payload.page });
 
-  return json(success);
+  return accepted();
 };
 
 const handleCallClick = async (request, env) => {
@@ -1298,13 +1315,13 @@ const handleAdminGoogleAdsConversions = async (request, env) => {
   }
 
   const result = await env.DB.prepare(
-    `SELECT id, created_at, gclid, gbraid, outcome, outcome_estimate_at, outcome_sold_at, outcome_sold_value
+    `SELECT id, name, created_at, gclid, gbraid, outcome, outcome_estimate_at, outcome_sold_at, outcome_sold_value
      FROM leads
      WHERE outcome IS NOT NULL AND outcome <> ''
        AND ((gclid IS NOT NULL AND gclid <> '') OR (gbraid IS NOT NULL AND gbraid <> ''))`
   ).all();
 
-  const rows = buildGoogleAdsConversionRows(result.results || []);
+  const rows = buildGoogleAdsConversionRows((result.results || []).filter((lead) => !testLeadKind(lead.name)));
   return new Response(buildGoogleAdsConversionCsv(rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

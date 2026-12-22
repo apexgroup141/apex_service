@@ -104,3 +104,22 @@ test("a new lead keeps its ad labels in their own columns", async () => {
   const row = db.prepare("SELECT utm_content, apex_offer, notify_status FROM leads WHERE id = ?").get(id);
   assert.deepEqual({ ...row }, { utm_content: "urgent_v1", apex_offer: "urgent", notify_status: "pending" });
 });
+
+test("releases a held lead quietly, once, and says why it was held", async () => {
+  const { env, db } = makeEnv();
+  seed(db);
+  db.exec("UPDATE leads SET notify_last_error = 'Possible spam, not sent to Telegram: fast; link (score 5)' WHERE id = 2");
+  const before = await call(env, "GET", "/leads?after=1&limit=1");
+  assert.equal(before.leads[0].held_reason, "fast; link (score 5)");
+  assert.deepEqual(await call(env, "POST", "/release", { id: 2 }), { ok: true, released: true });
+  const row = db.prepare("SELECT notify_status, notify_sent_at FROM leads WHERE id = 2").get();
+  assert.equal(row.notify_status, "released");
+  assert.equal(row.notify_sent_at, null);
+  const after = await call(env, "GET", "/leads?after=1&limit=1");
+  assert.equal(after.leads[0].held, false);
+  assert.equal(after.leads[0].held_reason, null);
+  assert.deepEqual(await call(env, "POST", "/release", { id: 2 }), { ok: true, released: false });
+  assert.deepEqual(await call(env, "POST", "/release", { id: 1 }), { ok: true, released: false });
+  assert.equal(db.prepare("SELECT notify_status FROM leads WHERE id = 1").get().notify_status, null);
+  assert.equal((await call(env, "POST", "/release", { id: 99 })).error, "Lead not found");
+});

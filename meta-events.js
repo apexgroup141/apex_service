@@ -13,7 +13,10 @@
 //
 // Server settings (Cloudflare): META_PIXEL_ID (a public var in wrangler.jsonc),
 // META_CAPI_ACCESS_TOKEN (secret) and META_TEST_EVENT_CODE (secret, only while testing in
-// Events Manager → Test Events; delete it afterwards, or every event stays a test event).
+// Events Manager → Test Events; delete it afterwards). Meta does not drop events with a test code:
+// they still count for targeting and measurement. So the owner's "TEST APEX" requests go only to a
+// separate dataset: META_TEST_PIXEL_ID, META_TEST_ACCESS_TOKEN and, to see them in that dataset's
+// Test Events, META_TEST_DATASET_CODE (secrets; none set = nothing is sent).
 
 export const META_PIXEL_ID = "1120638784269299";
 export const META_GRAPH_API_VERSION = "v26.0";
@@ -99,7 +102,7 @@ export const buildServerEvent = ({ eventName, eventId, eventSourceUrl, request, 
 };
 
 // Live site only. A local or preview worker sends only while META_TEST_EVENT_CODE is set, and
-// then every event is a test event that never counts in the dataset.
+// then every event carries the code (Meta shows it in Test Events, and still counts it).
 export const metaConfigured = (env, request) => Boolean(env?.META_PIXEL_ID && env?.META_CAPI_ACCESS_TOKEN)
   && (isLiveHost(new URL(request.url).hostname) || Boolean(env.META_TEST_EVENT_CODE));
 
@@ -159,6 +162,20 @@ export const sendLeadEvent = (env, request, ctx, { eventId, page }) => {
   if (!id) return null;
   const event = buildServerEvent({ eventName: "Lead", eventId: id, eventSourceUrl: page, request });
   return runLater(ctx, sendMetaEvents(env, [event]));
+};
+
+// Lead for a "TEST APEX" request: only to the separate test dataset, never to the real one.
+export const sendTestLeadEvent = (env, request, ctx, { eventId, page }) => {
+  const pixelId = String(env?.META_TEST_PIXEL_ID || "").trim();
+  const token = String(env?.META_TEST_ACCESS_TOKEN || "").trim();
+  if (!pixelId || !token || [META_PIXEL_ID, String(env.META_PIXEL_ID || "").trim()].includes(pixelId)) return null;
+  if (adTrackingOptedOut(request)) return null;
+  const id = cleanEventId(eventId) || (globalThis.crypto?.randomUUID?.() ?? "");
+  if (!id) return null;
+  const event = buildServerEvent({ eventName: "Lead", eventId: id, eventSourceUrl: page, request });
+  return runLater(ctx, sendMetaEvents({
+    META_PIXEL_ID: pixelId, META_CAPI_ACCESS_TOKEN: token, META_TEST_EVENT_CODE: env.META_TEST_DATASET_CODE
+  }, [event]));
 };
 
 const reply = (status = 204) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });

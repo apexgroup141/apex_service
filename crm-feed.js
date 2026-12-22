@@ -1,7 +1,8 @@
 // Private feed for the Apex Estimates app (app.apexgroupwa.com), reached only through a
 // Cloudflare service binding: the app calls https://crm-feed.internal/..., a host name the public
 // internet can never route to this worker. Read-only, except for a lead's result (outcome),
-// which the app sets when a lead gets an estimate, is sold or is lost.
+// which the app sets when a lead gets an estimate, is sold or is lost, and for releasing a lead
+// the spam check held, when the owner decides in the app that it is a real request.
 // Never returns IP addresses, browser details or the Telegram notification text.
 
 import { normalizeLeadOutcome } from "./lead-outcomes.js";
@@ -29,7 +30,11 @@ export const legacyLabels = (payload) => {
 
 const OPTIONAL = ["email", "submission_id", "notify_status", "gclid", "gbraid", "wbraid", "utm_source", "utm_medium",
   "utm_campaign", "utm_content", "utm_term", "apex_offer", "lp_variant", "attributed_at", "notify_payload",
-  "outcome", "outcome_estimate_at", "outcome_sold_at", "outcome_sold_value", "outcome_updated_at", "outcome_source"];
+  "outcome", "outcome_estimate_at", "outcome_sold_at", "outcome_sold_value", "outcome_updated_at", "outcome_source", "notify_last_error"];
+
+// Why the spam check held a lead ("fast; link (score 5)"), without the note around it.
+const heldReason = (row) => (row.notify_status === "held" && row.notify_last_error
+  ? String(row.notify_last_error).replace(/^Possible spam, not sent to Telegram:\s*/, "").slice(0, 200) : null);
 
 export const toFeedLead = (row) => {
   const legacy = row.utm_content || row.apex_offer ? {} : legacyLabels(row.notify_payload);
@@ -45,6 +50,7 @@ export const toFeedLead = (row) => {
     page: row.page || "",
     // Held by the spam check and not released yet: the app waits for a decision.
     held: row.notify_status === "held",
+    held_reason: heldReason(row),
     attribution: {
       utm_source: row.utm_source || null,
       utm_medium: row.utm_medium || null,
@@ -124,6 +130,26 @@ const setOutcome = async (env, request) => {
   return reply({ ok: true, ...outcome });
 };
 
+// POST /release { id }: the owner decided in the app that a held lead is a real request. The lead
+// stops being held, quietly: the owner has already seen it in the app, so no Telegram message, and
+// nothing goes to Meta or Google (the website never reported a held lead to them). The admin page's
+// own release button still sends the Telegram message as before.
+const releaseLead = async (env, request) => {
+  const cols = await columnsOf(env);
+  if (!cols.has("notify_status")) return reply({ error: "Spam holds are not set up in the database yet." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return reply({ error: "Invalid request" }, 400); }
+  const id = Number(body.id);
+  if (!Number.isInteger(id) || id < 1) return reply({ error: "Invalid lead id" }, 400);
+  const result = await env.DB.prepare(
+    "UPDATE leads SET notify_status = 'released', notify_next_at = NULL WHERE id = ? AND notify_status = 'held'"
+  ).bind(id).run();
+  if (result.meta?.changes) return reply({ ok: true, released: true });
+  const row = await env.DB.prepare("SELECT notify_status FROM leads WHERE id = ?").bind(id).first();
+  if (!row) return reply({ error: "Lead not found" }, 404);
+  return reply({ ok: true, released: false }); // already released (here or on the admin page)
+};
+
 // Returns a Response for the feed host, or null for every other request.
 export const handleCrmFeed = async (request, env) => {
   const url = new URL(request.url);
@@ -132,5 +158,6 @@ export const handleCrmFeed = async (request, env) => {
   if (request.method === "GET" && url.pathname === "/leads") return listLeads(env, url);
   if (request.method === "GET" && url.pathname === "/outcomes") return listOutcomes(env, url);
   if (request.method === "POST" && url.pathname === "/outcome") return setOutcome(env, request);
+  if (request.method === "POST" && url.pathname === "/release") return releaseLead(env, request);
   return reply({ error: "Not found" }, 404);
 };

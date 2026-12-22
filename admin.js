@@ -92,6 +92,7 @@ const hideEditor = () => {
 
 const deliveryBadge = (lead) => {
   if (lead.notify_status === "held") return `<br><span class="admin-badge is-error">Possible spam, not sent</span> <button type="button" data-release-lead>Not spam: send to Telegram</button>${lead.notify_last_error ? `<br><small>${escapeHtml(String(lead.notify_last_error).replace(/^Possible spam, not sent to Telegram: /, ""))}</small>` : ""}`;
+  if (lead.notify_status === "released") return `<br><span class="admin-badge">Held as possible spam, released in the Apex app (no Telegram message)</span>`;
   if (lead.notify_status === "failed") return `<br><span class="admin-badge is-error">Telegram failed</span> <button type="button" data-retry-notification>Resend</button>`;
   if (lead.notify_status === "pending" || lead.notify_status === "sending") return `<br><span class="admin-badge">Telegram retrying (${escapeHtml(lead.notify_attempts)})</span> <button type="button" data-retry-notification>Resend now</button>`;
   return "";
