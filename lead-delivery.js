@@ -2,6 +2,8 @@
 // A lead is saved once; its Telegram notification is retried from the saved
 // copy until delivered, so a Telegram outage never loses or duplicates a lead.
 
+import { buttonsOn, newLeadKeyboard, saveMessageId } from "./telegram-crm.js";
+
 export const ATTRIBUTION_MAX_AGE_DAYS = 30;
 export const MAX_NOTIFY_ATTEMPTS = 10;
 const RETRY_BATCH_SIZE = 10;
@@ -238,28 +240,40 @@ export const insertLead = async (env, row, notificationText) => {
   return { id: result?.meta?.last_row_id ?? null, tracked: false };
 };
 
-export const sendTelegramMessage = async (env, message) => {
+// With a leadId the message gets the request's buttons (when they are switched on) and its message id is
+// kept for the app. A request is never lost over its buttons: if Telegram refuses them, the plain text goes.
+export const sendTelegramMessage = async (env, message, { leadId = null } = {}) => {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
     throw new Error("Telegram environment variables are missing");
   }
 
-  const options = {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: env.TELEGRAM_CHAT_ID,
-      text: message,
-      parse_mode: "HTML",
-      disable_web_page_preview: true
-    })
+  const send = (extra) => {
+    const options = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: env.TELEGRAM_CHAT_ID,
+        text: message,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        ...extra
+      })
+    };
+    if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+      options.signal = AbortSignal.timeout(TELEGRAM_TIMEOUT_MS);
+    }
+    return fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, options);
   };
-  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
-    options.signal = AbortSignal.timeout(TELEGRAM_TIMEOUT_MS);
-  }
 
-  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, options);
+  const buttons = leadId ? await buttonsOn(env) : false;
+  let response = await send(buttons ? { reply_markup: newLeadKeyboard(leadId) } : {});
+  if (buttons && response.status === 400) response = await send({});
   if (!response.ok) {
     throw new Error(`Telegram request failed with ${response.status}`);
+  }
+  if (leadId) {
+    const data = await response.json().catch(() => null);
+    await saveMessageId(env, leadId, data?.result?.message_id);
   }
 };
 
@@ -328,7 +342,7 @@ export const retryPendingNotifications = async (env, { now = new Date() } = {}) 
 
     const attempts = Number(row.notify_attempts || 0) + 1;
     try {
-      await sendTelegramMessage(env, delayedNotice(attempts) + row.notify_payload);
+      await sendTelegramMessage(env, delayedNotice(attempts) + row.notify_payload, { leadId: row.id });
       await recordNotificationResult(env, row.id, { ok: true, attempts });
       summary.sent += 1;
     } catch (error) {
@@ -361,7 +375,7 @@ export const releaseHeldLead = async (env, id) => {
 
   const row = await env.DB.prepare("SELECT notify_payload FROM leads WHERE id = ?").bind(id).first();
   try {
-    await sendTelegramMessage(env, `<i>Sent from the admin page: the spam check had held this request.</i>\n\n${row.notify_payload}`);
+    await sendTelegramMessage(env, `<i>Sent from the admin page: the spam check had held this request.</i>\n\n${row.notify_payload}`, { leadId: id });
     await recordNotificationResult(env, id, { ok: true, attempts: 1 });
     return { released: true, sent: true };
   } catch (error) {

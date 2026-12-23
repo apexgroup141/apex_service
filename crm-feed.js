@@ -2,10 +2,12 @@
 // Cloudflare service binding: the app calls https://crm-feed.internal/..., a host name the public
 // internet can never route to this worker. Read-only, except for a lead's result (outcome),
 // which the app sets when a lead gets an estimate, is sold or is lost, and for releasing a lead
-// the spam check held, when the owner decides in the app that it is a real request.
+// the spam check held, when the owner decides in the app that it is a real request, and for the
+// Telegram buttons (telegram-crm.js: the app has no bot token of its own).
 // Never returns IP addresses, browser details or the Telegram notification text.
 
 import { normalizeLeadOutcome } from "./lead-outcomes.js";
+import { handleTelegramFeed } from "./telegram-crm.js";
 
 export const CRM_FEED_HOST = "crm-feed.internal";
 const MAX_LIMIT = 200;
@@ -30,7 +32,7 @@ export const legacyLabels = (payload) => {
 
 const OPTIONAL = ["email", "submission_id", "notify_status", "gclid", "gbraid", "wbraid", "utm_source", "utm_medium",
   "utm_campaign", "utm_content", "utm_term", "apex_offer", "lp_variant", "attributed_at", "notify_payload",
-  "outcome", "outcome_estimate_at", "outcome_sold_at", "outcome_sold_value", "outcome_updated_at", "outcome_source", "notify_last_error"];
+  "outcome", "outcome_estimate_at", "outcome_sold_at", "outcome_sold_value", "outcome_updated_at", "outcome_source", "notify_last_error", "tg_message_id"];
 
 // Why the spam check held a lead ("fast; link (score 5)"), without the note around it.
 const heldReason = (row) => (row.notify_status === "held" && row.notify_last_error
@@ -64,6 +66,7 @@ export const toFeedLead = (row) => {
       wbraid: row.wbraid || null,
       attributed_at: row.attributed_at || null
     },
+    tg_message_id: row.tg_message_id || null,
     outcome: row.outcome || null,
     outcome_estimate_at: row.outcome_estimate_at || null,
     outcome_sold_at: row.outcome_sold_at || null,
@@ -159,5 +162,7 @@ export const handleCrmFeed = async (request, env) => {
   if (request.method === "GET" && url.pathname === "/outcomes") return listOutcomes(env, url);
   if (request.method === "POST" && url.pathname === "/outcome") return setOutcome(env, request);
   if (request.method === "POST" && url.pathname === "/release") return releaseLead(env, request);
+  const telegram = await handleTelegramFeed(request, env, url);
+  if (telegram) return reply(telegram);
   return reply({ error: "Not found" }, 404);
 };

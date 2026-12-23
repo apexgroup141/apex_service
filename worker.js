@@ -398,11 +398,11 @@ const saveLead = async (env, lead, request, notificationText) => {
 };
 
 // Two quick attempts inside the request; anything still failing is retried by the cron trigger.
-const deliverLeadNotification = async (env, text) => {
+const deliverLeadNotification = async (env, text, leadId = null) => {
   let lastError = null;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      await sendTelegramMessage(env, text);
+      await sendTelegramMessage(env, text, { leadId });
       return { ok: true, attempts: attempt };
     } catch (error) {
       lastError = error;
@@ -723,7 +723,7 @@ const storeAndNotifyLead = async (payload, request, env, raw = {}, ctx = null) =
   const stored = await saveLead(env, payload, request, notificationText);
   if (stored?.duplicate) return accepted();
 
-  const delivery = await deliverLeadNotification(env, notificationText);
+  const delivery = await deliverLeadNotification(env, notificationText, stored?.id ?? null);
   if (stored?.tracked) {
     await recordNotificationResult(env, stored.id, delivery);
   }
