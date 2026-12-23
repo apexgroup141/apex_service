@@ -722,10 +722,17 @@ function indexHtml(pages) {
 }
 
 // Last change date (YYYY-MM-DD) of each source file, from git history; files with
-// uncommitted edits count as changed today. Empty when git is not available.
+// uncommitted edits count as changed today. Null when the history is not available.
+// Cloudflare builds from a clone with only the last commit, where every file looks
+// changed that day, so the rest of the history is fetched first.
 function sourceChangeDates() {
   const dates = new Map();
   try {
+    const shallow = () => execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: root, encoding: "utf8" }).trim() === "true";
+    if (shallow()) {
+      execFileSync("git", ["fetch", "--quiet", "--unshallow"], { cwd: root, stdio: "ignore", timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+      if (shallow()) return null;
+    }
     const log = execFileSync("git", ["log", "--format=@%cs", "--name-only", "--", "*.html"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     let current = "";
     for (const line of log.split("\n")) {
@@ -739,9 +746,16 @@ function sourceChangeDates() {
       if (file) dates.set(file, today);
     }
   } catch {
-    return new Map();
+    return null;
   }
   return dates;
+}
+
+// The dates of the committed sitemap, for a build without the history.
+function committedSitemapDates() {
+  const file = path.join(root, "sitemap.xml");
+  if (!fs.existsSync(file)) return new Map();
+  return new Map([...fs.readFileSync(file, "utf8").matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)].map(([, loc, date]) => [loc, date]));
 }
 
 function routeSourceFile(route) {
@@ -877,9 +891,11 @@ function sitemapXml(pages) {
 
   const uniqueRoutes = [...new Set(routes)];
   const changed = sourceChangeDates();
+  const committed = changed ? null : committedSitemapDates();
+  if (committed) console.warn("Git history is not available: sitemap dates are taken from the committed sitemap.xml.");
   const entry = (route) => {
     const file = routeSourceFile(route);
-    const lastmod = file && changed.get(file);
+    const lastmod = changed ? file && changed.get(file) : committed.get(`${baseUrl}${route}`);
     return `  <url><loc>${baseUrl}${route}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
